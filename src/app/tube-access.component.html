@@ -33,14 +33,16 @@
 
     <div class="tube-field">
       <label for="tube-access-user">User subject</label>
-      <hug-tube-grant-user-picker
+      <input
+        id="tube-access-user"
         name="userSubject"
-        inputId="tube-access-user"
-        testId="tube-access-user"
         [ngModel]="userSubject()"
         (ngModelChange)="userSubject.set($event)"
-        describedBy="tube-access-user-help tube-access-user-err"
-        [invalid]="userInvalid()"></hug-tube-grant-user-picker>
+        data-testid="tube-access-user"
+        aria-describedby="tube-access-user-help tube-access-user-err"
+        [attr.aria-invalid]="userInvalid()"
+        autocomplete="off"
+      />
       <p class="tube-field__help" id="tube-access-user-help">
         The user's stable Casdoor subject (e.g. <code>google:alice&#64;gmail.com</code>).
       </p>
@@ -157,13 +159,15 @@
       <h3 id="tube-access-history-title">History</h3>
       <div class="tube-field">
         <label for="tube-access-history-user">User subject</label>
-        <hug-tube-grant-user-picker
-        name="historyUser"
-        inputId="tube-access-history-user"
-        testId="tube-access-history-user"
-        [ngModel]="historyUser()"
-        (ngModelChange)="historyUser.set($event)"
-        describedBy="tube-access-history-help"></hug-tube-grant-user-picker>
+        <input
+          id="tube-access-history-user"
+          name="historyUser"
+          [ngModel]="historyUser()"
+          (ngModelChange)="historyUser.set($event)"
+          data-testid="tube-access-history-user"
+          aria-describedby="tube-access-history-help"
+          autocomplete="off"
+        />
         <p class="tube-field__help" id="tube-access-history-help">View the full grant/timeout/ban history (active + revoked) for a user.</p>
       </div>
       <button type="button" class="tube-btn tube-btn--secondary" (click)="loadHistory()" data-testid="tube-access-history-load">Load history</button>
