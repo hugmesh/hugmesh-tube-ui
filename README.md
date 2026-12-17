@@ -349,6 +349,10 @@ client method the SPA never calls (see *The OAuth hop* above).
   from this repo: `hugmesh-generator` must allowlist this project for
   `CI_JOB_TOKEN`, and the runner needs a GitHub credential for the harness's
   `make stack-up`. Watch the first pipeline. The job is `allow_failure: true`.
+- **`pentest:load` has never run.** The opt-in k6 load leg is wired as a manual
+  job (#25). It only appears in a pipeline started with `PENTEST_LOAD=1`, and only
+  runs when a person starts it. It needs the same GitLab-side setup as
+  `pentest:dast`, and a first manual run against a stood-up stack is still to do.
 
 ## Develop
 
@@ -386,16 +390,21 @@ the container image and pushes it to the deployment registry. Its stages:
   on the default branch and tags only.
 - **`pentest`** — the central OWASP pen-test stage, `include:`d from
   [`hugmesh-generator`](https://github.com/hugmesh/hugmesh-generator)'s
-  `tests/pentest/ci/pentest-stage.gitlab-ci.yml`. Two thin jobs sit on it:
+  `tests/pentest/ci/pentest-stage.gitlab-ci.yml`. Three thin jobs sit on it:
   `pentest:sca` (OWASP Dependency-Check, self-contained over this repo's checkout)
   and `pentest:dast` (authenticated ZAP DAST baseline + nuclei boundary
   templates). Both are `allow_failure: true` (additive, non-blocking) and gated to
   the default branch plus merge requests.
+  The third, `pentest:load`, is the opt-in k6 load / DoS-resilience leg. It is
+  manual only: it appears only in a pipeline started with `PENTEST_LOAD=1` and
+  runs only when someone starts it. It never runs on a schedule or on its own,
+  and it is also `allow_failure: true`.
 
-**Note:** `pentest:dast` fetches the shared harness from `hugmesh-generator`
+**Note:** `pentest:dast` and `pentest:load` fetch the shared harness from `hugmesh-generator`
 (`git clone` into `.pentest-harness/`, URL derived from `CI_REPOSITORY_URL`) and
-points `PENTEST_HARNESS_DIR` at it. `tests/ci-wiring.test.mjs` (part of
-`test:headers`) fails if that wiring regresses. The job scans the platform built
+point `PENTEST_HARNESS_DIR` at it. `tests/ci-wiring.test.mjs` (part of
+`test:headers`) fails if that wiring regresses, or if `pentest:load` could
+ever run on its own. The jobs scan the platform built
 from `main`, not the pipeline's own commit.
 
 The CI Node image is `node:24-alpine`. The minor version is not pinned; it tracks
@@ -627,12 +636,12 @@ Platform-wide efforts that will touch this console and are not finished here:
   here. The gap is on the tube-bff emission side only.
 - **OWASP pen-test CI** — 🚧 jobs defined, first run pending. `.gitlab-ci.yml`
   includes the central `hugmesh-generator` pen-test stage and adds non-blocking
-  `pentest:sca` + `pentest:dast` jobs. SCA is self-contained. The DAST leg (ZAP +
+  `pentest:sca` + `pentest:dast` jobs, plus a manual-only `pentest:load` job. SCA is self-contained. The DAST leg (ZAP +
   the committed `nuclei` boundary templates) fetches the shared harness at CI
   time. No pipeline run has been verified yet; it needs the generator's
   CI_JOB_TOKEN allowlist and a runner GitHub credential. The opt-in `k6` load leg
-  (`.pentest-load`) is not wired here. It is a CI-pipeline stage, not a deployed
-  CronJob or admin-UI trigger.
+  (`.pentest-load`) is wired as `pentest:load`, manual only (#25). It is a
+  CI-pipeline job, not a deployed CronJob or admin-UI trigger.
 
 Done (no longer roadmap): the **bearer-storage migration**. `/bff/*` auth
 rides the HttpOnly `bff_session` cookie: `src/app/auth.interceptor.ts` sets
