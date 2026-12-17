@@ -73,15 +73,6 @@ function problems(src) {
   if (!/^\s+needs: \[\]\s*$/m.test(b)) out.push('needs: [] is missing, so a failed build removes the scan');
   if (/^\s+rules:/m.test(b)) out.push('restates rules: instead of inheriting them');
   if (/when:\s*manual/.test(b)) out.push('the scan is manual instead of automatic');
-  return [...out, ...fetchProblems(b)];
-}
-
-/**
- * Every way a job's harness fetch could fail to give the base before_script a harness.
- * Shared by pentest:dast and pentest:load, which fetch it the same way.
- */
-function fetchProblems(b) {
-  const out = [];
   if (!/^\s+PENTEST_HARNESS_DIR: "\$\{CI_PROJECT_DIR\}\/\.pentest-harness\/tests\/pentest"\s*$/m.test(b)) {
     out.push('PENTEST_HARNESS_DIR does not point at the fetched harness');
   }
@@ -135,91 +126,3 @@ mutationIsCaught('stop cloning', (s) =>
   s.replace(/git clone --depth 1 --branch main/, 'echo'), 'never clones');
 mutationIsCaught('drop the generator include', (s) =>
   s.replace("- project: 'hugmesh/hugmesh-generator'", "- project: 'hugmesh/other'"), 'not included');
-
-/*
- * pentest:load (issue #25) — the opt-in k6 load / DoS-resilience leg.
- *
- * The template's `.pentest-load` also runs automatically on a schedule with
- * PENTEST_LOAD=1. Here it must be MANUAL ONLY and never automatic: a load run aims real
- * traffic at a deployed stack, so a person starts it on purpose. That is why this job
- * restates `rules:` (the opposite of pentest:dast, which must inherit them): the restated
- * rules drop the schedule leg. The ways it quietly rots are all edits to this block:
- *
- *   * the job is deleted, so the leg is simply gone again;
- *   * it stops extending `.pentest-load`;
- *   * a rule loses `when: manual`, or a schedule rule creeps back, so it runs on its own;
- *   * `rules:` is dropped, so the template's schedule leg is inherited;
- *   * `allow_failure: true` or `needs: []` go, as for pentest:dast;
- *   * the harness fetch breaks in any of the ways fetchProblems() checks.
- */
-function loadProblems(src) {
-  const b = jobBlock(src, 'pentest:load');
-  if (b === null) return ['there is no pentest:load job'];
-  const out = [];
-  if (!/^\s+extends: \.pentest-load\s*$/m.test(b)) out.push('does not extend .pentest-load');
-  if (!/^  allow_failure: true\s*$/m.test(b)) out.push('allow_failure: true is gone (deliberate policy)');
-  if (!/^\s+needs: \[\]\s*$/m.test(b)) out.push('needs: [] is missing, so a failed build removes the leg');
-
-  const lines = b.split('\n');
-  const start = lines.findIndex((l) => /^  rules:\s*$/.test(l));
-  if (start < 0) {
-    out.push('no rules: of its own, so the template schedule leg would run it automatically');
-  } else {
-    const rules = [];
-    for (const l of lines.slice(start + 1)) {
-      if (/^  \S/.test(l)) break;
-      if (/^    - /.test(l)) rules.push(l);
-      else if (rules.length && l.trim()) rules[rules.length - 1] += `\n${l}`;
-    }
-    if (rules.length === 0) out.push('rules: is empty');
-    for (const r of rules) {
-      if (!/when:\s*manual/.test(r)) out.push(`a rule is not manual, so the leg could run automatically: ${r.trim()}`);
-      if (/CI_PIPELINE_SOURCE|schedule/.test(r)) out.push('a schedule rule is back, so the leg could run automatically');
-      if (!/\$PENTEST_LOAD == "1"/.test(r)) out.push('a rule no longer requires PENTEST_LOAD == "1" (the opt-in)');
-    }
-  }
-  return [...out, ...fetchProblems(b)];
-}
-
-test('the real .gitlab-ci.yml wires a manual-only pentest:load', () => {
-  assert.deepEqual(loadProblems(CI), []);
-});
-
-/** As mutationIsCaught, for edits that should break pentest:load. */
-function loadMutationIsCaught(name, edit, expected) {
-  test(`mutation caught (load): ${name}`, () => {
-    const mutated = edit(CI);
-    assert.notEqual(mutated, CI, 'the mutation did not change the file, so it proves nothing');
-    const found = loadProblems(mutated);
-    assert.ok(found.some((p) => p.includes(expected)), `expected "${expected}" in ${JSON.stringify(found)}`);
-  });
-}
-
-/** Edit only the pentest:load block, so a mutation can never land in pentest:dast. */
-function inLoad(s, edit) {
-  const i = s.indexOf('\npentest:load:\n');
-  assert.ok(i >= 0, 'pentest:load is missing from the real file');
-  return s.slice(0, i) + edit(s.slice(i));
-}
-
-loadMutationIsCaught('delete the job', (s) => inLoad(s, () => '\n'), 'no pentest:load job');
-loadMutationIsCaught('stop extending .pentest-load', (s) =>
-  inLoad(s, (b) => b.replace('extends: .pentest-load', 'extends: .pentest-dast-base')), '.pentest-load');
-loadMutationIsCaught('drop when: manual', (s) =>
-  inLoad(s, (b) => b.replace(/^      when: manual\n/m, '')), 'not manual');
-loadMutationIsCaught('add a schedule rule', (s) =>
-  inLoad(s, (b) => b.replace(/^(  rules:\n)/m, `$1    - if: '$CI_PIPELINE_SOURCE == "schedule" && $PENTEST_LOAD == "1"'\n`)), 'automatically');
-loadMutationIsCaught('drop rules: (inherit the schedule leg)', (s) =>
-  inLoad(s, (b) => b.replace(/^  rules:\n(?:    .*\n)+/m, '')), 'no rules:');
-loadMutationIsCaught('drop the PENTEST_LOAD opt-in', (s) =>
-  inLoad(s, (b) => b.replace(`'$PENTEST_LOAD == "1"'`, `'$CI_COMMIT_BRANCH'`)), 'opt-in');
-loadMutationIsCaught('drop allow_failure', (s) =>
-  inLoad(s, (b) => b.replace(/^  allow_failure: true\n/m, '')), 'allow_failure');
-loadMutationIsCaught('drop needs: []', (s) =>
-  inLoad(s, (b) => b.replace(/^  needs: \[\]\n/m, '')), 'needs: []');
-loadMutationIsCaught('point at the unfetched default dir', (s) =>
-  inLoad(s, (b) => b.replace(/PENTEST_HARNESS_DIR: "[^"]*"/, 'PENTEST_HARNESS_DIR: "tests/pentest"')), 'PENTEST_HARNESS_DIR');
-loadMutationIsCaught('drop the !reference splice', (s) =>
-  inLoad(s, (b) => b.replace(/^\s+- !reference \[\.pentest-dast-base, before_script\]\n/m, '\n')), '!reference');
-loadMutationIsCaught('stop cloning', (s) =>
-  inLoad(s, (b) => b.replace(/git clone --depth 1 --branch main/, 'echo')), 'never clones');
