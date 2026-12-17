@@ -1,4 +1,3 @@
-import { GrantUserPickerComponent } from './grant-user-picker.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +32,7 @@ type AccessAction = 'grant' | 'timeout' | 'ban';
 @Component({
   selector: 'hug-tube-access',
   standalone: true,
-  imports: [CommonModule, FormsModule, GrantUserPickerComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './tube-access.component.html',
   styleUrl: './tube-access.component.scss',
 })
