@@ -56,22 +56,22 @@ export interface SeedUser {
 export const SEED_USERS: SeedUser[] = [
   // ── Superadmin — TUBE_MANAGE + the manage-all list/history panel (canManageAll).
   //    Also exempt from the default-deny use floor on the BFF side.
-  { username: 'superadmin', passwordEnv: 'E2E_SUPERADMIN_PASSWORD', provider: 'google', roles: ['superadmin', 'tube'], kind: 'superadmin', domain: 'domain-a' },
+  { username: 'e2e-tube-superadmin', passwordEnv: 'E2E_TUBE_SUPERADMIN_PASSWORD', provider: 'google', roles: ['superadmin', 'tube'], kind: 'superadmin', domain: 'domain-a' },
 
   // ── Domain admin — TUBE_MANAGE (the grant/timeout/ban + storage-budget
   //    consoles), but NOT the superadmin-only manage-all panel. Carries 'tube'
   //    too so they can self-serve the My Tube view.
-  { username: 'admin', passwordEnv: 'E2E_ADMIN_PASSWORD', provider: 'google', roles: ['admin', 'tube'], kind: 'admin', domain: 'domain-a' },
+  { username: 'e2e-tube-admin', passwordEnv: 'E2E_TUBE_ADMIN_PASSWORD', provider: 'google', roles: ['admin', 'tube'], kind: 'admin', domain: 'domain-a' },
 
   // ── Tube user WITH an active use-grant — ROLE_TUBE and (assumed) an active
   //    tube_access grant, so the My Tube console loads its queue/subs. Sees ONLY
   //    "My Tube" in the nav.
-  { username: 'tube-user', passwordEnv: 'E2E_TUBE_USER_PASSWORD', provider: 'google', roles: ['tube'], kind: 'tube-user', domain: 'domain-a' },
+  { username: 'e2e-tube', passwordEnv: 'E2E_TUBE_PASSWORD', provider: 'google', roles: ['tube'], kind: 'tube-user', domain: 'domain-a' },
 
   // ── A SECOND tube user (own brand) — the cross-user isolation counterpart so
   //    two granted identities can coexist and the media-sign owner wall is
   //    asserted (neither can sign the other's contentPath).
-  { username: 'tube-user-2', passwordEnv: 'E2E_TUBE_USER2_PASSWORD', provider: 'discord', roles: ['tube'], kind: 'tube-user', domain: 'domain-a' },
+  { username: 'e2e-tube-2', passwordEnv: 'E2E_TUBE_2_PASSWORD', provider: 'discord', roles: ['tube'], kind: 'tube-user', domain: 'domain-a' },
 
   // ── Tube user under the DEFAULT-DENY use floor — has ROLE_TUBE (so the route
   //    guard admits them and they see "My Tube"), but no active tube_access
@@ -79,12 +79,12 @@ export const SEED_USERS: SeedUser[] = [
   //    "access not yet granted" panel. Modelled by the same role set; the
   //    @cluster live scenario distinguishes via the seeded BFF state, while the
   //    dark scenario asserts the rendered access-denied panel.
-  { username: 'tube-user-ungranted', passwordEnv: 'E2E_TUBE_UNGRANTED_PASSWORD', provider: 'google', roles: ['tube'], kind: 'tube-user', domain: 'domain-a' },
+  { username: 'e2e-tube-ungranted', passwordEnv: 'E2E_TUBE_UNGRANTED_PASSWORD', provider: 'google', roles: ['tube'], kind: 'tube-user', domain: 'domain-a' },
 
   // ── Plain user — no tube role at all; tubeReadGuard sends them to
   //    /tube/forbidden (the within-tube privilege boundary, NOT /login: the host
   //    already authgated them in). The floor of the DENY matrix.
-  { username: 'plain-user', passwordEnv: 'E2E_USER_PASSWORD', provider: 'google', roles: [], kind: 'plain-user', domain: 'domain-a' },
+  { username: 'e2e-user', passwordEnv: 'E2E_USER_PASSWORD', provider: 'google', roles: [], kind: 'plain-user', domain: 'domain-a' },
 ];
 
 /**

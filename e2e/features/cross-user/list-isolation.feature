@@ -14,10 +14,10 @@ Feature: Cross-user media owner wall — victim-created content (no hard-coded p
   So the owner wall holds against a path that genuinely exists for its owner
 
   Scenario: a second user cannot sign the first user's real media contentPath (owner wall, 403)
-    Given "tube-user" is logged in in their own context
-    And "tube-user-2" is logged in in their own context
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" sees their subscribed channels list
-    When "tube-user" reads a media contentPath from their own download queue
-    And "tube-user-2" tries to sign the captured contentPath
+    Given "e2e-tube" is logged in in their own context
+    And "e2e-tube-2" is logged in in their own context
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" sees their subscribed channels list
+    When "e2e-tube" reads a media contentPath from their own download queue
+    And "e2e-tube-2" tries to sign the captured contentPath
     Then the response status is 403

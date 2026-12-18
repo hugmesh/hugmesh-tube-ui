@@ -22,40 +22,40 @@ Feature: tube-ui accessibility — skip link, named menubar, roving tabindex, pr
   So I can reach and operate every surface without a mouse
 
   Scenario: the skip link is the first tab stop and moves focus to main
-    Given "tube-user" has a seeded session
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" can tab to the skip link
+    Given "e2e-tube" has a seeded session
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" can tab to the skip link
     And activating the skip link moves focus to the main region
 
   Scenario: the tube console menubar is a named landmark with described items
-    Given "admin" has a seeded session
-    When "admin" navigates to "/tube/my"
+    Given "e2e-tube-admin" has a seeded session
+    When "e2e-tube-admin" navigates to "/tube/my"
     Then the tube console menubar has an accessible name
     And each tube nav item carries an accessible name and help
 
   Scenario: arrow keys rove focus along the tube nav items
-    Given "admin" has a seeded session
-    When "admin" navigates to "/tube/my"
-    And "admin" focuses the first tube nav item
+    Given "e2e-tube-admin" has a seeded session
+    When "e2e-tube-admin" navigates to "/tube/my"
+    And "e2e-tube-admin" focuses the first tube nav item
     Then arrow-key navigation moves focus along the tube nav items
 
   Scenario: the active nav item is marked as the current page
-    Given "tube-user" has a seeded session
-    When "tube-user" navigates to "/tube/my"
+    Given "e2e-tube" has a seeded session
+    When "e2e-tube" navigates to "/tube/my"
     Then the "my" active nav item is marked as the current page
 
   Scenario: the storage usage bar is a labelled progressbar
-    Given "tube-user" has a seeded session
-    When "tube-user" navigates to "/tube/my"
+    Given "e2e-tube" has a seeded session
+    When "e2e-tube" navigates to "/tube/my"
     Then the storage usage bar is a labelled progressbar
 
   Scenario: the access-not-granted panel is announced as a status region
-    Given "tube-user-ungranted" has a seeded session
-    When "tube-user-ungranted" navigates to "/tube/my"
+    Given "e2e-tube-ungranted" has a seeded session
+    When "e2e-tube-ungranted" navigates to "/tube/my"
     Then the "tube-my-access-denied" state is announced via role "status"
 
   Scenario: focus returns to the main region after a route change
-    Given "admin" has a seeded session
-    When "admin" navigates to "/tube/budgets"
-    Then "admin" sees the "tube-budgets-title" view
+    Given "e2e-tube-admin" has a seeded session
+    When "e2e-tube-admin" navigates to "/tube/budgets"
+    Then "e2e-tube-admin" sees the "tube-budgets-title" view
     And focus is restored to the main region after navigation

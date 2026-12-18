@@ -26,38 +26,38 @@ Feature: Tube timeout lifecycle — denied for the window, auto-restored on expi
   So the timed-out user is re-denied during the window and re-admitted afterwards
 
   Scenario: an admin times a granted user out and the user is denied for the window
-    Given "admin" is logged in in their own context
-    And "tube-user" is logged in in their own context
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" sees their subscribed channels list
-    When "admin" navigates to "/tube/access"
-    And "admin" selects the "timeout" access action
-    And "admin" enters the access user subject "google:tube-user@example.test"
-    And "admin" sets the timeout duration to "24" hours
-    And "admin" applies the access change
-    Then "admin" sees the access change result for "google:tube-user@example.test"
-    And "admin" sees the access result of type "banned" with a future expiry
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" sees the access-not-granted panel
+    Given "e2e-tube-admin" is logged in in their own context
+    And "e2e-tube" is logged in in their own context
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" sees their subscribed channels list
+    When "e2e-tube-admin" navigates to "/tube/access"
+    And "e2e-tube-admin" selects the "timeout" access action
+    And "e2e-tube-admin" enters the access user subject "google:tube-user@example.test"
+    And "e2e-tube-admin" sets the timeout duration to "24" hours
+    And "e2e-tube-admin" applies the access change
+    Then "e2e-tube-admin" sees the access change result for "google:tube-user@example.test"
+    And "e2e-tube-admin" sees the access result of type "banned" with a future expiry
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" sees the access-not-granted panel
     # Cleanup so the suite stays order-independent on a shared stack: lift the timeout.
-    When "admin" restores the ban from the result panel
-    Then "admin" sees the access notice containing "Tube use restored"
+    When "e2e-tube-admin" restores the ban from the result panel
+    Then "e2e-tube-admin" sees the access notice containing "Tube use restored"
 
   Scenario: a short timeout auto-restores the user's access on expiry
-    Given "admin" is logged in in their own context
-    And "tube-user-ungranted" is logged in in their own context
-    When "admin" navigates to "/tube/access"
-    And "admin" selects the "grant" access action
-    And "admin" enters the access user subject "google:tube-user-ungranted@example.test"
-    And "admin" applies the access change
-    Then "admin" sees the access change result for "google:tube-user-ungranted@example.test"
-    When "tube-user-ungranted" navigates to "/tube/my"
-    Then "tube-user-ungranted" sees their subscribed channels list
-    When "admin" times out "google:tube-user-ungranted@example.test" for 20 seconds via the BFF
+    Given "e2e-tube-admin" is logged in in their own context
+    And "e2e-tube-ungranted" is logged in in their own context
+    When "e2e-tube-admin" navigates to "/tube/access"
+    And "e2e-tube-admin" selects the "grant" access action
+    And "e2e-tube-admin" enters the access user subject "google:tube-user-ungranted@example.test"
+    And "e2e-tube-admin" applies the access change
+    Then "e2e-tube-admin" sees the access change result for "google:tube-user-ungranted@example.test"
+    When "e2e-tube-ungranted" navigates to "/tube/my"
+    Then "e2e-tube-ungranted" sees their subscribed channels list
+    When "e2e-tube-admin" times out "google:tube-user-ungranted@example.test" for 20 seconds via the BFF
     Then the response status is 200
-    When "tube-user-ungranted" navigates to "/tube/my"
-    Then "tube-user-ungranted" sees the access-not-granted panel
-    Then "tube-user-ungranted" regains My Tube access within 40 seconds
+    When "e2e-tube-ungranted" navigates to "/tube/my"
+    Then "e2e-tube-ungranted" sees the access-not-granted panel
+    Then "e2e-tube-ungranted" regains My Tube access within 40 seconds
     # Cleanup: remove the grant so the user returns to the default-deny baseline.
-    When "admin" removes the grant from the result panel
-    Then "admin" sees the access notice containing "Use grant removed"
+    When "e2e-tube-admin" removes the grant from the result panel
+    Then "e2e-tube-admin" sees the access notice containing "Use grant removed"

@@ -19,20 +19,20 @@ Feature: Raising a full storage budget unblocks a budget-full user
   So a budget-full user is genuinely unblocked, not just echoed to the admin
 
   Scenario: a user capped at zero is unblocked once the admin raises their budget
-    Given "admin" is logged in in their own context
-    And "tube-user" is logged in in their own context
-    When "admin" navigates to "/tube/budgets"
-    And "admin" sets a budget of "0" GB for "google:tube-user@example.test"
-    Then "admin" sees the applied budget row for "google:tube-user@example.test"
-    When "tube-user" navigates to "/tube/my"
-    And "tube-user" enqueues from their subscriptions
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" sees the enqueue action disabled with the budget-full helptext
-    When "admin" navigates to "/tube/budgets"
-    And "admin" sets a budget of "20" GB for "google:tube-user@example.test"
-    Then "admin" sees the applied budget row for "google:tube-user@example.test"
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" sees the enqueue action enabled
-    When "tube-user" enqueues from their subscriptions
-    Then "tube-user" sees the enqueue success notice
-    And "tube-user" sees a download job in state "queued"
+    Given "e2e-tube-admin" is logged in in their own context
+    And "e2e-tube" is logged in in their own context
+    When "e2e-tube-admin" navigates to "/tube/budgets"
+    And "e2e-tube-admin" sets a budget of "0" GB for "google:tube-user@example.test"
+    Then "e2e-tube-admin" sees the applied budget row for "google:tube-user@example.test"
+    When "e2e-tube" navigates to "/tube/my"
+    And "e2e-tube" enqueues from their subscriptions
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" sees the enqueue action disabled with the budget-full helptext
+    When "e2e-tube-admin" navigates to "/tube/budgets"
+    And "e2e-tube-admin" sets a budget of "20" GB for "google:tube-user@example.test"
+    Then "e2e-tube-admin" sees the applied budget row for "google:tube-user@example.test"
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" sees the enqueue action enabled
+    When "e2e-tube" enqueues from their subscriptions
+    Then "e2e-tube" sees the enqueue success notice
+    And "e2e-tube" sees a download job in state "queued"

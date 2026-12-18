@@ -17,8 +17,8 @@ Feature: My Tube player — a failed media sign shows error + retry, never a bro
   So I never see a broken video player when the signed URL is rejected or expired
 
   Scenario: a 403 from the media-sign endpoint yields an error and a retry, no <video>
-    Given "tube-user" has a seeded session
+    Given "e2e-tube" has a seeded session
     And a completed download "job-sign-fail" is present but its media sign returns 403
-    When "tube-user" navigates to "/tube/my"
-    And "tube-user" tries to load the video for the completed download "job-sign-fail"
-    Then "tube-user" sees a retry instead of a broken player for "job-sign-fail"
+    When "e2e-tube" navigates to "/tube/my"
+    And "e2e-tube" tries to load the video for the completed download "job-sign-fail"
+    Then "e2e-tube" sees a retry instead of a broken player for "job-sign-fail"
