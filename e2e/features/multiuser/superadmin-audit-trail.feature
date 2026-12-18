@@ -17,18 +17,18 @@ Feature: Admin writes surface in the superadmin audit trail (active list + histo
   So the promised audit trail is proven to actually surface the write
 
   Scenario: an admin grant appears in the superadmin active list and history
-    Given "admin" is logged in in their own context
-    And "superadmin" is logged in in their own context
-    When "admin" navigates to "/tube/access"
-    And "admin" selects the "grant" access action
-    And "admin" enters the access user subject "google:tube-user-ungranted@example.test"
-    And "admin" applies the access change
-    Then "admin" sees the access change result for "google:tube-user-ungranted@example.test"
-    When "superadmin" navigates to "/tube/access"
-    And "superadmin" refreshes the active overrides
-    Then "superadmin" sees the active override row for "google:tube-user-ungranted@example.test"
-    When "superadmin" loads the access history for "google:tube-user-ungranted@example.test"
-    Then "superadmin" sees a non-empty access history
+    Given "e2e-tube-admin" is logged in in their own context
+    And "e2e-tube-superadmin" is logged in in their own context
+    When "e2e-tube-admin" navigates to "/tube/access"
+    And "e2e-tube-admin" selects the "grant" access action
+    And "e2e-tube-admin" enters the access user subject "google:tube-user-ungranted@example.test"
+    And "e2e-tube-admin" applies the access change
+    Then "e2e-tube-admin" sees the access change result for "google:tube-user-ungranted@example.test"
+    When "e2e-tube-superadmin" navigates to "/tube/access"
+    And "e2e-tube-superadmin" refreshes the active overrides
+    Then "e2e-tube-superadmin" sees the active override row for "google:tube-user-ungranted@example.test"
+    When "e2e-tube-superadmin" loads the access history for "google:tube-user-ungranted@example.test"
+    Then "e2e-tube-superadmin" sees a non-empty access history
     # Cleanup so the suite stays order-independent: remove the grant just made.
-    When "admin" removes the grant from the result panel
-    Then "admin" sees the access notice containing "Use grant removed"
+    When "e2e-tube-admin" removes the grant from the result panel
+    Then "e2e-tube-admin" sees the access notice containing "Use grant removed"

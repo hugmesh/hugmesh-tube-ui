@@ -23,60 +23,60 @@ Feature: My Tube Google account panel — connect, degraded disclosure, reauth, 
   So my only self-owned Tube preference behaves correctly in every backend state
 
   Scenario: the panel goes degraded and disables controls when the status read fails
-    Given "tube-user" has a seeded session
+    Given "e2e-tube" has a seeded session
     And the Google-connect BFF is stubbed
     And the Google connection status is unavailable
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" sees the Google degraded disclosure
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" sees the Google degraded disclosure
 
   Scenario: a not-connected account offers Connect Google
-    Given "tube-user" has a seeded session
+    Given "e2e-tube" has a seeded session
     And the Google-connect BFF is stubbed
     And the Google account is not connected
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" sees the Google connect action offered
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" sees the Google connect action offered
 
   Scenario: a reauth-required account disables sync and offers Reconnect
-    Given "tube-user" has a seeded session
+    Given "e2e-tube" has a seeded session
     And the Google-connect BFF is stubbed
     And the Google account needs re-authentication
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" sees the Google reauth-required notice
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" sees the Google reauth-required notice
 
   Scenario: clicking Connect with no consent URL discloses the failure and does not navigate
-    Given "tube-user" has a seeded session
+    Given "e2e-tube" has a seeded session
     And the Google-connect BFF is stubbed
     And the Google account is not connected
     And the Google authorize endpoint returns no consent URL
-    When "tube-user" navigates to "/tube/my"
-    And "tube-user" clicks Connect Google
-    Then "tube-user" sees the no-consent-URL disclosure
+    When "e2e-tube" navigates to "/tube/my"
+    And "e2e-tube" clicks Connect Google
+    Then "e2e-tube" sees the no-consent-URL disclosure
 
   Scenario: clicking Connect with a consent URL full-page-navigates to it (the OAuth hop)
-    Given "tube-user" has a seeded session
+    Given "e2e-tube" has a seeded session
     And the Google-connect BFF is stubbed
     And the Google account is not connected
     And the Google authorize endpoint offers the consent path "/__google_consent_stub"
-    When "tube-user" navigates to "/tube/my"
-    And "tube-user" clicks Connect Google
-    Then "tube-user" is taken to the Google consent page at "/__google_consent_stub"
+    When "e2e-tube" navigates to "/tube/my"
+    And "e2e-tube" clicks Connect Google
+    Then "e2e-tube" is taken to the Google consent page at "/__google_consent_stub"
 
   Scenario: disconnecting a connected account returns the panel to the connect offer
-    Given "tube-user" has a seeded session
+    Given "e2e-tube" has a seeded session
     And the Google-connect BFF is stubbed
     And the Google account is connected
     And the Google disconnect endpoint reports disconnected
-    When "tube-user" navigates to "/tube/my"
-    And "tube-user" clicks Disconnect Google
-    Then "tube-user" sees the My Tube notice containing "Google account disconnected"
-    And "tube-user" sees the Google connect action offered
+    When "e2e-tube" navigates to "/tube/my"
+    And "e2e-tube" clicks Disconnect Google
+    Then "e2e-tube" sees the My Tube notice containing "Google account disconnected"
+    And "e2e-tube" sees the Google connect action offered
 
   Scenario: syncing subscriptions populates the channel list and shows the synced-count notice
-    Given "tube-user" has a seeded session
+    Given "e2e-tube" has a seeded session
     And the Google-connect BFF is stubbed
     And the Google account is connected
     And the subscription sync endpoint will report 1 synced channels for "chan-synced-1"
-    When "tube-user" navigates to "/tube/my"
-    And "tube-user" clicks Sync subscriptions
-    Then "tube-user" sees the sync success notice for 1 channels
-    And "tube-user" sees the synced channel "chan-synced-1"
+    When "e2e-tube" navigates to "/tube/my"
+    And "e2e-tube" clicks Sync subscriptions
+    Then "e2e-tube" sees the sync success notice for 1 channels
+    And "e2e-tube" sees the synced channel "chan-synced-1"

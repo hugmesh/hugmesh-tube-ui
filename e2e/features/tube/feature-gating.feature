@@ -24,11 +24,11 @@ Feature: Tube optional-service gating — degrade gracefully when LocalTube is a
   So a user is told it is unavailable rather than hitting a dead route
 
   Scenario: with the Tube service enabled, a granted user reaches the My Tube console
-    Given "tube-user" is logged in
-    When "tube-user" navigates to "/tube/my"
-    Then "tube-user" sees their subscribed channels list
+    Given "e2e-tube" is logged in
+    When "e2e-tube" navigates to "/tube/my"
+    Then "e2e-tube" sees their subscribed channels list
 
   Scenario: a user reaching the remote without the Tube role lands on the boundary screen
-    Given "plain-user" is logged in
-    When "plain-user" navigates to "/tube"
-    Then "plain-user" is sent to the tube forbidden screen
+    Given "e2e-user" is logged in
+    When "e2e-user" navigates to "/tube"
+    Then "e2e-user" is sent to the tube forbidden screen
