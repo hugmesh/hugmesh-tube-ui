@@ -112,3 +112,7 @@ This proves what the consoles send and render. It does not prove that the BFF
 authorises; the `@cluster` features keep that. CI job `e2e:mock` runs it
 (non-blocking, `allow_failure`). Making it a required gate is a GitLab-side
 project setting.
+
+## Seeded sessions against a live gateway
+
+On a live stack, set `E2E_SEED_REAL_SESSION=1`. Each `has a seeded session` step then also signs the persona in through the gateway's `POST /bff/login`, so the page carries a real `bff_` session cookie and can load the remotes the gateway serves only to a signed-in request (hugmesh-generator#618). It uses the same password variables as a full login. Leave it unset for the offline runs, which need no BFF.
