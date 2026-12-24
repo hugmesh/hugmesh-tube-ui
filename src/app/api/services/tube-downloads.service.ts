@@ -11,6 +11,8 @@ import { StrictHttpResponse } from '../strict-http-response';
 
 import { enqueueDownloadJobs } from '../fn/tube-downloads/enqueue-download-jobs';
 import { EnqueueDownloadJobs$Params } from '../fn/tube-downloads/enqueue-download-jobs';
+import { enqueueVideos } from '../fn/tube-downloads/enqueue-videos';
+import { EnqueueVideos$Params } from '../fn/tube-downloads/enqueue-videos';
 import { JobList } from '../models/job-list';
 import { listDownloadJobs } from '../fn/tube-downloads/list-download-jobs';
 import { ListDownloadJobs$Params } from '../fn/tube-downloads/list-download-jobs';
@@ -88,6 +90,39 @@ export class TubeDownloadsService extends BaseService {
    */
   enqueueDownloadJobs(params?: EnqueueDownloadJobs$Params, context?: HttpContext): Promise<JobList> {
     const resp = this.enqueueDownloadJobs$Response(params, context);
+    return resp.then((r: StrictHttpResponse<JobList>): JobList => r.body);
+  }
+
+  /** Path part for operation `enqueueVideos()` */
+  static readonly EnqueueVideosPath = '/bff/tube/downloads/videos';
+
+  /**
+   * Queue picked YouTube videos for the calling user (deduped; skipped when the storage budget is full). Owner + brand server-derived. Default-deny use enforced first.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `enqueueVideos()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  enqueueVideos$Response(params: EnqueueVideos$Params, context?: HttpContext): Promise<StrictHttpResponse<JobList>> {
+    const obs = enqueueVideos(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Queue picked YouTube videos for the calling user (deduped; skipped when the storage budget is full). Owner + brand server-derived. Default-deny use enforced first.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `enqueueVideos$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  enqueueVideos(params: EnqueueVideos$Params, context?: HttpContext): Promise<JobList> {
+    const resp = this.enqueueVideos$Response(params, context);
     return resp.then((r: StrictHttpResponse<JobList>): JobList => r.body);
   }
 

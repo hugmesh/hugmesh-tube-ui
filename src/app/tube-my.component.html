@@ -1,8 +1,8 @@
 <div class="tube-my">
   <h2 id="tube-my-title">My Tube</h2>
   <p class="tube-muted" id="tube-my-help">
-    Your subscribed channels are downloaded for in-platform viewing. Queue new
-    downloads from your subscriptions and watch completed videos below.
+    Watch the videos you liked on YouTube and the newest ones from your channels, and
+    keep copies here to watch later.
   </p>
 
   @if (loading()) {
@@ -20,52 +20,6 @@
     <p class="tube-error" role="alert" data-testid="tube-my-error">{{ error() }}</p>
     <button type="button" class="tube-btn" (click)="reload()">Retry</button>
   } @else {
-    <!-- Storage usage bar -->
-    <section class="tube-usage" aria-labelledby="tube-usage-label" data-testid="tube-usage">
-      <span id="tube-usage-label" class="tube-field__label">
-        Storage used: {{ formatBytes(usedBytes()) }}
-        @if (budgetFull()) { <strong class="tube-warning"> · budget full</strong> }
-      </span>
-      <div
-        class="tube-usage__track"
-        role="progressbar"
-        aria-label="Storage usage"
-        [attr.aria-valuenow]="usagePercent()"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        [attr.aria-valuetext]="formatBytes(usedBytes()) + ' used' + (budgetFull() ? ' — budget full' : '')"
-      >
-        <div
-          class="tube-usage__fill"
-          [class.tube-usage__fill--full]="budgetFull()"
-          [style.width.%]="usagePercent()"
-        ></div>
-      </div>
-    </section>
-
-    <!-- Enqueue action — DISABLED + helptext when the storage budget is full -->
-    <div class="tube-my__enqueue">
-      <button
-        type="button"
-        class="tube-btn"
-        (click)="enqueue()"
-        [disabled]="enqueuing() || budgetFull()"
-        aria-describedby="tube-enqueue-help"
-        data-testid="tube-enqueue"
-      >
-        {{ enqueuing() ? 'Enqueuing…' : 'Enqueue from subscriptions' }}
-      </button>
-      @if (budgetFull()) {
-        <p class="tube-warning" id="tube-enqueue-help" role="note" data-testid="tube-enqueue-help">
-          Your storage budget is full — an admin can raise it.
-        </p>
-      } @else {
-        <p class="tube-field__help" id="tube-enqueue-help">
-          Queue downloads for the newest videos from your subscribed channels.
-        </p>
-      }
-    </div>
-
     @if (notice()) {
       <p class="tube-success" role="status" data-testid="tube-my-notice">{{ notice() }}</p>
     }
@@ -80,7 +34,7 @@
       aria-labelledby="tube-google-title"
       data-testid="tube-google"
     >
-      <h3 id="tube-google-title">Google account</h3>
+      <h3 id="tube-google-title">YouTube access</h3>
 
       @if (connectDegraded()) {
         <p class="tube-warning" role="alert" data-testid="tube-google-degraded">
@@ -93,7 +47,7 @@
           aria-describedby="tube-google-help"
           data-testid="tube-google-connect"
         >
-          Connect Google
+          Allow YouTube access
         </button>
         <p class="tube-field__help" id="tube-google-help" role="note" data-testid="tube-google-degraded-help">
           Connect and sync stay disabled while your Google connection status cannot be read.
@@ -104,8 +58,9 @@
         </p>
       } @else if (!googleConnected()) {
         <p class="tube-field__help" id="tube-google-help">
-          Connect your Google account (YouTube read-only) to sync your subscribed
-          channels. You will be sent to Google's consent screen and brought back.
+          Signing in with Google shares only your name and email. This lets My Tube also see
+          your YouTube subscriptions and liked videos. It cannot change anything on YouTube.
+          Google asks you once, then brings you back here.
         </p>
         <button
           type="button"
@@ -115,21 +70,21 @@
           aria-describedby="tube-google-help"
           data-testid="tube-google-connect"
         >
-          {{ connectBusy() ? 'Preparing Google sign-in…' : 'Connect Google' }}
+          {{ connectBusy() ? 'Going to Google…' : 'Allow YouTube access' }}
         </button>
       } @else {
         <p class="tube-muted" data-testid="tube-google-connected">
           Connected as
           <strong>{{ connectStatus()!.googleEmail || 'your Google account' }}</strong>
           @if (connectStatus()!.connectedAt) {
-            <span> since {{ connectStatus()!.connectedAt }}</span>
+            <span> since {{ connectStatus()!.connectedAt | date: 'mediumDate' }}</span>
           }
         </p>
 
         @if (reauthRequired()) {
           <p class="tube-warning" role="alert" data-testid="tube-google-reauth">
-            Google rejected the stored credential — reconnect your Google account
-            to sync again.
+            Your YouTube permission ran out or was taken back at Google. Allow it again to
+            go on.
           </p>
           <button
             type="button"
@@ -138,20 +93,20 @@
             [disabled]="connectBusy()"
             data-testid="tube-google-connect"
           >
-            {{ connectBusy() ? 'Preparing Google sign-in…' : 'Reconnect Google' }}
+            {{ connectBusy() ? 'Going to Google…' : 'Allow YouTube access again' }}
           </button>
         }
 
         <div class="tube-google__actions">
           <button
             type="button"
-            class="tube-btn"
+            class="tube-btn tube-btn--secondary"
             (click)="sync()"
             [disabled]="syncing() || !canSync()"
             aria-describedby="tube-google-sync-help"
             data-testid="tube-google-sync"
           >
-            {{ syncing() ? 'Syncing…' : 'Sync subscriptions' }}
+            {{ syncing() ? 'Reading YouTube…' : 'Refresh my channels' }}
           </button>
           @if (reauthRequired()) {
             <p class="tube-warning" id="tube-google-sync-help" role="note" data-testid="tube-google-sync-help">
@@ -160,7 +115,7 @@
             </p>
           } @else {
             <p class="tube-field__help" id="tube-google-sync-help">
-              Mirror your YouTube subscriptions into Tube.
+              Reads the channels you follow and the newest video of each.
             </p>
           }
           <button
@@ -170,7 +125,7 @@
             [disabled]="disconnecting()"
             data-testid="tube-google-disconnect"
           >
-            {{ disconnecting() ? 'Disconnecting…' : 'Disconnect Google' }}
+            {{ disconnecting() ? 'Removing…' : 'Remove YouTube access' }}
           </button>
         </div>
       }
@@ -182,13 +137,68 @@
       }
     </section>
 
+    @if (googleConnected()) {
+      <section class="tube-my__section" role="region" aria-labelledby="tube-liked-title" data-testid="tube-liked">
+        <h3 id="tube-liked-title">Liked videos</h3>
+        @if (likedState() === 'ready' && liked().length === 0) {
+          <p class="tube-muted" data-testid="tube-liked-empty">You have not liked any videos on YouTube yet.</p>
+        }
+        <ul class="tube-videos">
+          @for (v of liked(); track v.videoId) {
+            <li
+              class="tube-card tube-video"
+              [class.tube-video--playing]="playing() === 'liked:' + v.videoId"
+              [attr.data-testid]="'tube-liked-' + v.videoId"
+            >
+              @if (playing() === 'liked:' + v.videoId) {
+                <hug-youtube-player [videoId]="v.videoId" [title]="v.title ?? ''" (closed)="playing.set('')" />
+              } @else {
+                <button
+                  type="button"
+                  class="tube-video__open"
+                  (click)="playing.set('liked:' + v.videoId)"
+                  [attr.aria-label]="'Play ' + (v.title || 'video')"
+                >
+                  @if (v.thumbnailUrl) {
+                    <img [attr.src]="v.thumbnailUrl" alt="" loading="lazy" />
+                  }
+                  <span class="tube-video__play" aria-hidden="true">▶</span>
+                </button>
+              }
+              <span class="tube-video__title">{{ v.title || v.videoId }}</span>
+              <span class="tube-muted">{{ v.channelTitle }}</span>
+              <ng-container
+                [ngTemplateOutlet]="download"
+                [ngTemplateOutletContext]="{ v: { videoId: v.videoId, channelId: v.channelId, title: v.title } }"
+              />
+            </li>
+          }
+        </ul>
+        @if (likedState() === 'loading') {
+          <p class="tube-muted" role="status">Loading your liked videos…</p>
+        } @else if (likedState() === 'ready' && likedMore()) {
+          <button type="button" class="tube-btn tube-btn--secondary" (click)="loadLiked(true)" data-testid="tube-liked-more">
+            Show more
+          </button>
+        } @else if (likedState() === 'failed') {
+          <button type="button" class="tube-btn tube-btn--secondary" (click)="loadLiked(liked().length > 0)">Try again</button>
+        }
+      </section>
+    }
+    @if (likedError()) {
+      <p class="tube-error" role="alert" data-testid="tube-liked-error">{{ likedError() }}</p>
+    }
+
     <!-- Subscriptions -->
     <section class="tube-my__section" role="region" aria-labelledby="tube-subs-title">
       <h3 id="tube-subs-title">Subscribed channels</h3>
       @if (subscriptions().length === 0) {
         <p class="tube-muted" data-testid="tube-subs-empty">
-          You have no subscribed channels yet. Connect your Google account and sync
-          your YouTube subscriptions to start — use the Google account panel above.
+          @if (googleConnected()) {
+            No channels here yet. Refresh them above.
+          } @else {
+            Allow YouTube access above and the channels you follow appear here.
+          }
         </p>
       } @else {
         <ul class="tube-subs">
@@ -205,7 +215,24 @@
                 />
               }
               <span class="tube-subs__name">{{ s.channelTitle || s.channelId }}</span>
-              <code class="tube-subs__id tube-muted">{{ s.channelId }}</code>
+              @if (s.latestVideoId) {
+                @if (playing() === 'sub:' + s.channelId) {
+                  <hug-youtube-player
+                    [videoId]="s.latestVideoId"
+                    [title]="s.latestVideoTitle ?? ''"
+                    (closed)="playing.set('')"
+                  />
+                } @else {
+                  <button
+                    type="button"
+                    class="tube-btn tube-btn--secondary"
+                    (click)="playing.set('sub:' + s.channelId)"
+                    [attr.data-testid]="'tube-sub-play-' + s.channelId"
+                  >
+                    ▶ Newest: {{ s.latestVideoTitle || 'video' }}
+                  </button>
+                }
+              }
             </li>
           }
         </ul>
@@ -214,7 +241,58 @@
 
     <!-- Download queue -->
     <section class="tube-my__section" role="region" aria-labelledby="tube-queue-title">
-      <h3 id="tube-queue-title">Download queue</h3>
+      <h3 id="tube-queue-title">Downloads</h3>
+      <!-- Storage usage bar -->
+      <section class="tube-usage" aria-labelledby="tube-usage-label" data-testid="tube-usage">
+        <span id="tube-usage-label" class="tube-field__label">
+          Storage used: {{ formatBytes(usedBytes()) }}
+          @if (budgetFull()) { <strong class="tube-warning"> · budget full</strong> }
+        </span>
+        <div
+          class="tube-usage__track"
+          role="progressbar"
+          aria-label="Storage usage"
+          [attr.aria-valuenow]="usagePercent()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuetext]="formatBytes(usedBytes()) + ' used' + (budgetFull() ? ' — budget full' : '')"
+        >
+          <div
+            class="tube-usage__fill"
+            [class.tube-usage__fill--full]="budgetFull()"
+            [style.width.%]="usagePercent()"
+          ></div>
+        </div>
+      </section>
+
+      <div class="tube-my__enqueue">
+        <button
+          type="button"
+          class="tube-btn"
+          (click)="enqueue()"
+          [disabled]="enqueuing() || syncing() || !!enqueueBlocked()"
+          aria-describedby="tube-enqueue-help"
+          data-testid="tube-enqueue"
+        >
+          {{ enqueuing() ? 'Looking for new videos…' : 'Download the newest from each channel' }}
+        </button>
+        @if (enqueueBlocked()) {
+          <p class="tube-warning" id="tube-enqueue-help" role="note" data-testid="tube-enqueue-help">
+            {{ enqueueBlocked() }}
+          </p>
+        } @else {
+          <p class="tube-field__help" id="tube-enqueue-help" data-testid="tube-enqueue-help">
+            Reads your channels from YouTube and adds the newest video of each to your downloads.
+          </p>
+        }
+        @if (queueNotice()) {
+          <p class="tube-success" role="status" data-testid="tube-queue-notice">{{ queueNotice() }}</p>
+        }
+        @if (queueError()) {
+          <p class="tube-error" role="alert" data-testid="tube-queue-error">{{ queueError() }}</p>
+        }
+      </div>
+
       @if (jobs().length === 0) {
         <p class="tube-muted" data-testid="tube-queue-empty">Your download queue is empty.</p>
       } @else {
@@ -315,3 +393,16 @@
     </section>
   }
 </div>
+
+<ng-template #download let-v="v">
+  <button
+    type="button"
+    class="tube-btn tube-btn--secondary"
+    (click)="add(v)"
+    [disabled]="queuedIds().has(v.videoId) || adding().has(v.videoId) || budgetFull()"
+    [attr.aria-label]="'Download ' + (v.title || 'video')"
+    [attr.data-testid]="'tube-add-' + v.videoId"
+  >
+    {{ queuedIds().has(v.videoId) ? 'In your downloads' : adding().has(v.videoId) ? 'Adding…' : 'Download' }}
+  </button>
+</ng-template>

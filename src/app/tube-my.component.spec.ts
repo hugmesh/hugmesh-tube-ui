@@ -50,7 +50,11 @@ describe('TubeMyComponent (My Tube user console)', () => {
       'googleAuthorizeUrl',
       'googleDisconnect',
       'syncSubscriptions',
+      'likedVideos',
+      'enqueueVideo',
     ]);
+    tube.likedVideos.and.resolveTo({ videos: [] });
+    tube.syncSubscriptions.and.resolveTo({ synced: 0 });
     if (queue instanceof Promise) tube.listQueue.and.returnValue(queue);
     else tube.listQueue.and.resolveTo(queue);
     if (subs instanceof Promise) tube.getSubscriptions.and.returnValue(subs);
@@ -122,15 +126,148 @@ describe('TubeMyComponent (My Tube user console)', () => {
     expect(tube.enqueueFromSubscriptions).not.toHaveBeenCalled();
   });
 
-  it('enqueue happy path: button enabled, POSTs, refreshes the queue', async () => {
-    await setup({ jobs: [job({ id: 'a', state: 'queued' })] });
-    const btn = el().querySelector<HTMLButtonElement>('[data-testid="tube-enqueue"]')!;
-    expect(btn.disabled).toBeFalse();
-    tube.enqueueFromSubscriptions.and.resolveTo({ jobs: [job({ id: 'a' }), job({ id: 'b' })] });
+  it('queueing reads the channels first, keeps older downloads listed, and says how many were added', async () => {
+    await setup({ jobs: [job({ id: 'a', videoId: 'v1' })] }, { subscriptions: [] }, { connected: true });
+    expect(el().querySelector<HTMLButtonElement>('[data-testid="tube-enqueue"]')!.disabled).toBeFalse();
+    tube.getSubscriptions.and.resolveTo({ subscriptions: [sub({ latestVideoId: 'v2' })] });
+    tube.enqueueFromSubscriptions.and.resolveTo({ jobs: [job({ id: 'b', videoId: 'v2' })] });
+    tube.listQueue.and.resolveTo({ jobs: [job({ id: 'b', videoId: 'v2' }), job({ id: 'a', videoId: 'v1' })] });
     await fixture.componentInstance.enqueue();
     fixture.detectChanges();
-    expect(tube.enqueueFromSubscriptions).toHaveBeenCalled();
-    expect(el().querySelector('[data-testid="tube-my-notice"]')).not.toBeNull();
+    expect(tube.syncSubscriptions).toHaveBeenCalledBefore(tube.enqueueFromSubscriptions);
+    expect(el().querySelector('[data-testid="tube-queue-notice"]')!.textContent).toContain('Added 1 new video ');
+    expect(el().querySelector('[data-testid="tube-job-a"]')).not.toBeNull();
+  });
+
+  it('queueing that adds nothing says so instead of claiming success', async () => {
+    const jobs = [job({ id: 'a', videoId: 'v1' })];
+    await setup({ jobs }, { subscriptions: [sub({ latestVideoId: 'v1' })] }, { connected: true });
+    tube.enqueueFromSubscriptions.and.resolveTo({ jobs });
+    await fixture.componentInstance.enqueue();
+    expect(fixture.componentInstance.queueNotice()).toContain('Nothing new');
+    tube.getSubscriptions.and.resolveTo({ subscriptions: [] });
+    await fixture.componentInstance.enqueue();
+    expect(fixture.componentInstance.queueNotice()).toContain('does not follow any channels');
+  });
+
+  it('when YouTube cannot be read, the reason is under the queue button and nothing is queued', async () => {
+    await setup({ jobs: [] }, { subscriptions: [] }, { connected: true });
+    tube.syncSubscriptions.and.rejectWith(new TubeApiError(502, 'The YouTube Data API is switched off'));
+    await fixture.componentInstance.enqueue();
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="tube-queue-error"]')!.textContent).toContain('switched off');
+    expect(tube.enqueueFromSubscriptions).not.toHaveBeenCalled();
+  });
+
+  it('without YouTube access the queue button is off and says what to do first', async () => {
+    await setup({ jobs: [] }, { subscriptions: [] }, { connected: false });
+    expect(el().querySelector<HTMLButtonElement>('[data-testid="tube-enqueue"]')!.disabled).toBeTrue();
+    expect(el().querySelector('[data-testid="tube-enqueue-help"]')!.textContent).toContain('Allow YouTube access first');
+    await fixture.componentInstance.enqueue();
+    expect(tube.enqueueFromSubscriptions).not.toHaveBeenCalled();
+  });
+
+  // ── Back from Google ──────────────────────────────────────────────────────
+
+  /** Open the page as Google's return address would. */
+  async function backFromGoogle(outcome: string, connect: ConnectStatus): Promise<void> {
+    const here = window.location.href;
+    window.history.replaceState(null, '', `?youtube=${outcome}`);
+    try {
+      await setup({ jobs: [] }, { subscriptions: [] }, connect);
+      expect(window.location.search).not.toContain('youtube');
+    } finally {
+      window.history.replaceState(null, '', here);
+    }
+    for (let i = 0; i < 4; i++) await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  it('back from Google with the permission: reads the channels and the liked videos by itself', async () => {
+    await backFromGoogle('connected', { connected: true });
+    expect(tube.syncSubscriptions).toHaveBeenCalledTimes(1);
+    expect(tube.likedVideos).toHaveBeenCalledTimes(1);
+  });
+
+  it('back from Google without it: says why, and asks YouTube for nothing', async () => {
+    await backFromGoogle('unticked', { connected: false });
+    expect(el().querySelector('[data-testid="tube-google-error"]')!.textContent).toContain('leave the YouTube box ticked');
+    expect(tube.syncSubscriptions).not.toHaveBeenCalled();
+    expect(tube.likedVideos).not.toHaveBeenCalled();
+  });
+
+  it('a mesh without a Google app says that instead of leaving for Google', async () => {
+    await setup({ jobs: [] });
+    tube.googleAuthorizeUrl.and.rejectWith(new TubeApiError(503, 'This mesh has no Google app set up'));
+    const leave = spyOn(fixture.componentInstance as any, 'leaveFor');
+    await fixture.componentInstance.connectGoogle();
+    expect(leave).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.connectError()).toContain('no Google app');
+  });
+
+  it('a sync refused because Google wants a new permission is not shown as "no Tube access"', async () => {
+    await setup({ jobs: [] }, { subscriptions: [] }, { connected: true });
+    tube.syncSubscriptions.and.rejectWith(new TubeApiError(403, 'reconnect required'));
+    tube.googleConnectStatus.and.resolveTo({ connected: true, reauthRequired: true });
+    expect(await fixture.componentInstance.sync()).toBeFalse();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.accessDenied()).toBeFalse();
+    expect(el().querySelector('[data-testid="tube-google-reauth"]')).not.toBeNull();
+  });
+
+  // ── Liked videos ──────────────────────────────────────────────────────────
+
+  const song = { videoId: 'dQw4w9WgXcQ', title: 'Song', channelId: 'UC1', channelTitle: 'Band', thumbnailUrl: null };
+
+  async function withLiked(): Promise<void> {
+    await setup({ jobs: [] }, { subscriptions: [] }, { connected: true });
+    tube.likedVideos.and.resolveTo({ videos: [song], nextPageToken: 'p2' });
+    await fixture.componentInstance.loadLiked();
+    fixture.detectChanges();
+  }
+
+  it('a liked video plays in the page, from YouTube\'s no-cookie address, one at a time', async () => {
+    await withLiked();
+    el().querySelector<HTMLButtonElement>('[data-testid="tube-liked-dQw4w9WgXcQ"] .tube-video__open')!.click();
+    fixture.detectChanges();
+    const frame = el().querySelector<HTMLIFrameElement>('[data-testid="tube-yt-player"]')!;
+    expect(frame.src).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1');
+    el().querySelector<HTMLButtonElement>('[data-testid="tube-yt-close"]')!.click();
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="tube-yt-player"]')).toBeNull();
+  });
+
+  it('an id that is not a video id never reaches a frame', async () => {
+    await withLiked();
+    fixture.componentInstance.liked.set([{ ...song, videoId: 'x?list=evil' }]);
+    fixture.componentInstance.playing.set('liked:x?list=evil');
+    fixture.detectChanges();
+    expect(el().querySelector('iframe')).toBeNull();
+  });
+
+  it('downloads one liked video, and shows more on request', async () => {
+    await withLiked();
+    tube.enqueueVideo.and.resolveTo({ jobs: [] });
+    tube.listQueue.and.resolveTo({ jobs: [job({ videoId: song.videoId })] });
+    el().querySelector<HTMLButtonElement>('[data-testid="tube-add-dQw4w9WgXcQ"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(tube.enqueueVideo).toHaveBeenCalledOnceWith({ videoId: song.videoId, channelId: 'UC1', title: 'Song' });
+    expect(el().querySelector('[data-testid="tube-add-dQw4w9WgXcQ"]')!.textContent).toContain('In your downloads');
+
+    tube.likedVideos.and.resolveTo({ videos: [{ ...song, videoId: 'aaaaaaaaaaa' }] });
+    await fixture.componentInstance.loadLiked(true);
+    expect(tube.likedVideos.calls.mostRecent().args).toEqual(['p2']);
+    expect(fixture.componentInstance.liked().length).toBe(2);
+    expect(fixture.componentInstance.likedMore()).toBeNull();
+  });
+
+  it('a refusal from YouTube is shown in its own words', async () => {
+    await setup({ jobs: [] }, { subscriptions: [] }, { connected: true });
+    tube.likedVideos.and.rejectWith(new TubeApiError(502, 'The YouTube Data API is switched off'));
+    await fixture.componentInstance.loadLiked();
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="tube-liked-error"]')!.textContent).toContain('switched off');
   });
 
   it('a 403 (default-deny use) shows the "access not yet granted" panel, not a generic error', async () => {
@@ -153,7 +290,7 @@ describe('TubeMyComponent (My Tube user console)', () => {
     const btn = el().querySelector<HTMLButtonElement>('[data-testid="tube-google-connect"]')!;
     expect(btn).not.toBeNull();
     expect(btn.disabled).toBeFalse();
-    expect(btn.textContent).toContain('Connect Google');
+    expect(btn.textContent).toContain('Allow YouTube access');
     // disabled+helptext pairing idiom: the control references its visible help text.
     expect(btn.getAttribute('aria-describedby')).toBe('tube-google-help');
     // Not connected → no sync/disconnect controls are offered.
@@ -303,7 +440,7 @@ describe('TubeMyComponent (My Tube user console)', () => {
     const help = el().querySelector('[data-testid="tube-google-sync-help"]')!;
     expect(help.textContent).toContain('Sync is disabled until you reconnect');
     const reconnect = el().querySelector<HTMLButtonElement>('[data-testid="tube-google-connect"]')!;
-    expect(reconnect.textContent).toContain('Reconnect Google');
+    expect(reconnect.textContent).toContain('Allow YouTube access again');
     // Belt-and-braces: a direct sync() call never POSTs when the credential is known-bad.
     await fixture.componentInstance.sync();
     expect(tube.syncSubscriptions).not.toHaveBeenCalled();
@@ -321,7 +458,7 @@ describe('TubeMyComponent (My Tube user console)', () => {
     // Back to the not-connected offer; the connected line is gone.
     expect(el().querySelector('[data-testid="tube-google-connected"]')).toBeNull();
     const btn = el().querySelector<HTMLButtonElement>('[data-testid="tube-google-connect"]')!;
-    expect(btn.textContent).toContain('Connect Google');
+    expect(btn.textContent).toContain('Allow YouTube access');
     expect(el().querySelector('[data-testid="tube-my-notice"]')!.textContent).toContain(
       'disconnected',
     );

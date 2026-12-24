@@ -201,7 +201,7 @@ Then('{string} sees the Google connect action offered', async ({}, username: str
   const connect = page.locator('[data-testid="tube-google-connect"]');
   await expect(connect).toBeVisible({ timeout: 15_000 });
   await expect(connect).toBeEnabled();
-  await expect(connect).toHaveText(/Connect Google/);
+  await expect(connect).toHaveText(/Allow YouTube access/);
 });
 
 Then('{string} sees the Google reauth-required notice', async ({}, username: string) => {
@@ -212,7 +212,7 @@ Then('{string} sees the Google reauth-required notice', async ({}, username: str
   const syncHelp = page.locator('[data-testid="tube-google-sync-help"]');
   await expect(syncHelp).toBeVisible();
   await expect(syncHelp).toContainText('reconnect');
-  await expect(page.locator('[data-testid="tube-google-connect"]')).toHaveText(/Reconnect Google/);
+  await expect(page.locator('[data-testid="tube-google-connect"]')).toHaveText(/Allow YouTube access again/);
 });
 
 Then('{string} sees the no-consent-URL disclosure', async ({}, username: string) => {

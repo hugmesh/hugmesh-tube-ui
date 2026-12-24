@@ -4,6 +4,8 @@
 export interface Subscription {
   channelId?: string;
   channelTitle?: string;
+  latestVideoId?: string;
+  latestVideoTitle?: string;
   syncedAt?: string;
   thumbnailUrl?: string;
 }
