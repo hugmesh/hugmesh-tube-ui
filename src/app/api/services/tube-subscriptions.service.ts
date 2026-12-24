@@ -9,6 +9,9 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { LikedVideos } from '../models/liked-videos';
+import { listLikedVideos } from '../fn/tube-subscriptions/list-liked-videos';
+import { ListLikedVideos$Params } from '../fn/tube-subscriptions/list-liked-videos';
 import { listSubscriptions } from '../fn/tube-subscriptions/list-subscriptions';
 import { ListSubscriptions$Params } from '../fn/tube-subscriptions/list-subscriptions';
 import { SubscriptionList } from '../models/subscription-list';
@@ -90,6 +93,39 @@ export class TubeSubscriptionsService extends BaseService {
   listSubscriptions(params?: ListSubscriptions$Params, context?: HttpContext): Promise<SubscriptionList> {
     const resp = this.listSubscriptions$Response(params, context);
     return resp.then((r: StrictHttpResponse<SubscriptionList>): SubscriptionList => r.body);
+  }
+
+  /** Path part for operation `listLikedVideos()` */
+  static readonly ListLikedVideosPath = '/bff/tube/subscriptions/liked';
+
+  /**
+   * The current user's liked YouTube videos, one page at a time, read live from Google and never stored. Use-gated + owner-scoped.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `listLikedVideos()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listLikedVideos$Response(params?: ListLikedVideos$Params, context?: HttpContext): Promise<StrictHttpResponse<LikedVideos>> {
+    const obs = listLikedVideos(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * The current user's liked YouTube videos, one page at a time, read live from Google and never stored. Use-gated + owner-scoped.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `listLikedVideos$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listLikedVideos(params?: ListLikedVideos$Params, context?: HttpContext): Promise<LikedVideos> {
+    const resp = this.listLikedVideos$Response(params, context);
+    return resp.then((r: StrictHttpResponse<LikedVideos>): LikedVideos => r.body);
   }
 
 }

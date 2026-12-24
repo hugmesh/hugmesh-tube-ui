@@ -5,6 +5,12 @@ export type { SyncSubscriptions$Params as SyncSubscriptions$Params } from './fn/
 export { syncSubscriptions as syncSubscriptions } from './fn/tube-subscriptions/sync-subscriptions';
 export type { ListSubscriptions$Params as ListSubscriptions$Params } from './fn/tube-subscriptions/list-subscriptions';
 export { listSubscriptions as listSubscriptions } from './fn/tube-subscriptions/list-subscriptions';
+export type { ListLikedVideos$Params as ListLikedVideos$Params } from './fn/tube-subscriptions/list-liked-videos';
+export { listLikedVideos as listLikedVideos } from './fn/tube-subscriptions/list-liked-videos';
+export type { LiftMediaHold$Params as LiftMediaHold$Params } from './fn/tube-media-hold-moderator/lift-media-hold';
+export { liftMediaHold as liftMediaHold } from './fn/tube-media-hold-moderator/lift-media-hold';
+export type { HoldMedia$Params as HoldMedia$Params } from './fn/tube-media-hold-moderator/hold-media';
+export { holdMedia as holdMedia } from './fn/tube-media-hold-moderator/hold-media';
 export type { ReportDownloadJob$Params as ReportDownloadJob$Params } from './fn/tube-download-worker-internal/report-download-job';
 export { reportDownloadJob as reportDownloadJob } from './fn/tube-download-worker-internal/report-download-job';
 export type { ClaimDownloadJobs$Params as ClaimDownloadJobs$Params } from './fn/tube-download-worker-internal/claim-download-jobs';
@@ -21,6 +27,10 @@ export type { ListDownloadJobs$Params as ListDownloadJobs$Params } from './fn/tu
 export { listDownloadJobs as listDownloadJobs } from './fn/tube-downloads/list-download-jobs';
 export type { EnqueueDownloadJobs$Params as EnqueueDownloadJobs$Params } from './fn/tube-downloads/enqueue-download-jobs';
 export { enqueueDownloadJobs as enqueueDownloadJobs } from './fn/tube-downloads/enqueue-download-jobs';
+export type { EnqueueVideos$Params as EnqueueVideos$Params } from './fn/tube-downloads/enqueue-videos';
+export { enqueueVideos as enqueueVideos } from './fn/tube-downloads/enqueue-videos';
+export type { ListStorageBudgets$Params as ListStorageBudgets$Params } from './fn/tube-storage-budget-admin/list-storage-budgets';
+export { listStorageBudgets as listStorageBudgets } from './fn/tube-storage-budget-admin/list-storage-budgets';
 export type { SetStorageBudget$Params as SetStorageBudget$Params } from './fn/tube-storage-budget-admin/set-storage-budget';
 export { setStorageBudget as setStorageBudget } from './fn/tube-storage-budget-admin/set-storage-budget';
 export type { TimeoutUseAccess$Params as TimeoutUseAccess$Params } from './fn/tube-use-access/timeout-use-access';
@@ -35,5 +45,7 @@ export type { UseAccessHistory$Params as UseAccessHistory$Params } from './fn/tu
 export { useAccessHistory as useAccessHistory } from './fn/tube-use-access/use-access-history';
 export type { RevokeUseAccess$Params as RevokeUseAccess$Params } from './fn/tube-use-access/revoke-use-access';
 export { revokeUseAccess as revokeUseAccess } from './fn/tube-use-access/revoke-use-access';
+export type { VerifyMediaUrl$Params as VerifyMediaUrl$Params } from './fn/tube-media-signing/verify-media-url';
+export { verifyMediaUrl as verifyMediaUrl } from './fn/tube-media-signing/verify-media-url';
 export type { SignMediaUrl$Params as SignMediaUrl$Params } from './fn/tube-media-signing/sign-media-url';
 export { signMediaUrl as signMediaUrl } from './fn/tube-media-signing/sign-media-url';
