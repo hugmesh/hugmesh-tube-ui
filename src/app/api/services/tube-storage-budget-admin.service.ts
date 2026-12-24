@@ -9,12 +9,9 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
-import { listStorageBudgets } from '../fn/tube-storage-budget-admin/list-storage-budgets';
-import { ListStorageBudgets$Params } from '../fn/tube-storage-budget-admin/list-storage-budgets';
 import { setStorageBudget } from '../fn/tube-storage-budget-admin/set-storage-budget';
 import { SetStorageBudget$Params } from '../fn/tube-storage-budget-admin/set-storage-budget';
 import { Usage } from '../models/usage';
-import { UsageList } from '../models/usage-list';
 
 
 /**
@@ -24,39 +21,6 @@ import { UsageList } from '../models/usage-list';
 export class TubeStorageBudgetAdminService extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
-  }
-
-  /** Path part for operation `listStorageBudgets()` */
-  static readonly ListStorageBudgetsPath = '/bff/tube/admin/storage-budget';
-
-  /**
-   * List the storage budgets and usage of the caller's brand. ADMIN/SUPERADMIN, own-brand (brand server-derived).
-   *
-   *
-   *
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `listStorageBudgets()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  listStorageBudgets$Response(params?: ListStorageBudgets$Params, context?: HttpContext): Promise<StrictHttpResponse<UsageList>> {
-    const obs = listStorageBudgets(this.http, this.rootUrl, params, context);
-    return firstValueFrom(obs);
-  }
-
-  /**
-   * List the storage budgets and usage of the caller's brand. ADMIN/SUPERADMIN, own-brand (brand server-derived).
-   *
-   *
-   *
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `listStorageBudgets$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  listStorageBudgets(params?: ListStorageBudgets$Params, context?: HttpContext): Promise<UsageList> {
-    const resp = this.listStorageBudgets$Response(params, context);
-    return resp.then((r: StrictHttpResponse<UsageList>): UsageList => r.body);
   }
 
   /** Path part for operation `setStorageBudget()` */

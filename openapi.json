@@ -19,9 +19,6 @@
     "name" : "Tube Google Connect",
     "description" : "Connect/callback/disconnect a user's Google (youtube.readonly) account. Gated by the tube_access use overlay (TubeAccessGuard) + owner-scope (server-derived subject+brand, fail-closed). The refresh token is AES-256-GCM-encrypted at rest and NEVER returned."
   }, {
-    "name" : "Tube Media Hold (moderator)",
-    "description" : "A tube moderator (MOD and TUBE) or SUPERADMIN holds or lifts one video; a held video is signed and served for no one, its owner included. Own brand only, SUPERADMIN any brand."
-  }, {
     "name" : "Tube Downloads",
     "description" : "The user's download work-queue: list own jobs + enqueue from subscriptions. Default-deny use (TubeAccessGuard) enforced first; owner + brand are server-derived from the JWT (no cross-user/cross-brand access)."
   }, {
@@ -42,219 +39,11 @@
         "operationId" : "syncSubscriptions",
         "responses" : {
           "200" : {
-            "description" : "Sync complete; returns channel count UPSERTed",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SyncResult"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SyncResult"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No tube_access grant, brand unresolvable, or reauth_required",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SyncResult"
-                }
-              }
-            }
-          },
-          "409" : {
-            "description" : "No live Google connection (connect first)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SyncResult"
-                }
-              }
-            }
-          },
-          "502" : {
-            "description" : "Google API call failed",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SyncResult"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SyncResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bff/tube/mod/media/lift" : {
-      "post" : {
-        "tags" : [ "Tube Media Hold (moderator)" ],
-        "summary" : "Lift the hold on one video. Tube moderator (MOD and TUBE) or SUPERADMIN; own brand only. 404 when no hold is in force.",
-        "operationId" : "liftMediaHold",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/HoldRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "The lifted hold",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Path is not /<domain>/<owner>/...",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Not a tube moderator, or another brand's video",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "No hold is in force on that video",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bff/tube/mod/media/hold" : {
-      "post" : {
-        "tags" : [ "Tube Media Hold (moderator)" ],
-        "summary" : "Hold one video: it is signed and served for no one, the owner included, until lifted. Tube moderator (MOD and TUBE) or SUPERADMIN; own brand only. 201 when placed, 200 when already held.",
-        "operationId" : "holdMedia",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/HoldRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "A hold was already in force",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "201" : {
-            "description" : "The hold was placed",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Path is not /<domain>/<owner>/...",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Not a tube moderator, another brand's video, or the moderator's own video",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hold"
                 }
               }
             }
@@ -279,57 +68,7 @@
         },
         "responses" : {
           "200" : {
-            "description" : "Updated job row",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Job"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Validation failure or unknown result value",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Job"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid credentials",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Job"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_TUBE_WORKER",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Job"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "Job id not found",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Job"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -358,47 +97,7 @@
         },
         "responses" : {
           "200" : {
-            "description" : "Claimed jobs (may be fewer than limit or empty)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Validation failure on request body",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid credentials",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_TUBE_WORKER",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -417,37 +116,7 @@
         "operationId" : "googleDisconnect",
         "responses" : {
           "200" : {
-            "description" : "Disconnected (or was already disconnected)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConnectStatus"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConnectStatus"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No active tube_access grant or brand unresolvable",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConnectStatus"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -466,37 +135,7 @@
         "operationId" : "listDownloadJobs",
         "responses" : {
           "200" : {
-            "description" : "Job list (may be empty)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No active use grant or active ban",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -513,96 +152,7 @@
         "operationId" : "enqueueDownloadJobs",
         "responses" : {
           "200" : {
-            "description" : "Enqueued (or existing) job list",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No active use grant or active ban",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bff/tube/downloads/videos" : {
-      "post" : {
-        "tags" : [ "Tube Downloads" ],
-        "summary" : "Queue picked YouTube videos for the calling user (deduped; skipped when the storage budget is full). Owner + brand server-derived. Default-deny use enforced first.",
-        "operationId" : "enqueueVideos",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/PickedVideos"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "The new (or existing) jobs for those videos",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Not a YouTube video id, or too many at once",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JobList"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No active use grant or active ban",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -615,53 +165,6 @@
       }
     },
     "/bff/tube/admin/storage-budget" : {
-      "get" : {
-        "tags" : [ "Tube Storage Budget (admin)" ],
-        "summary" : "List the storage budgets and usage of the caller's brand. ADMIN/SUPERADMIN, own-brand (brand server-derived).",
-        "operationId" : "listStorageBudgets",
-        "responses" : {
-          "200" : {
-            "description" : "The brand's budget and usage rows",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/UsageList"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/UsageList"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_ADMIN or ROLE_SUPERADMIN",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/UsageList"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/UsageList"
-                }
-              }
-            }
-          }
-        }
-      },
       "post" : {
         "tags" : [ "Tube Storage Budget (admin)" ],
         "summary" : "Set a target user's download storage budget (bytes). ADMIN/SUPERADMIN, own-brand (brand server-derived).",
@@ -678,47 +181,7 @@
         },
         "responses" : {
           "200" : {
-            "description" : "Updated storage usage row",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Usage"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Validation failure (budgetBytes must be >= 0)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Usage"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Usage"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_ADMIN or ROLE_SUPERADMIN",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Usage"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -733,7 +196,7 @@
     "/bff/tube/admin/access/timeout" : {
       "post" : {
         "tags" : [ "Tube Use Access" ],
-        "summary" : "TIMEOUT a USER from the tube service for a bounded window (an active banned override with a future expires_at; auto-restores on expiry without a write). ADMIN/SUPERADMIN, own-brand. Idempotent if already active.",
+        "summary" : "TIMEOUT a USER from the tube service for a bounded window (an active banned override with a future expires_at; auto-restores on expiry). ADMIN/SUPERADMIN, own-brand.",
         "operationId" : "timeoutUseAccess",
         "requestBody" : {
           "content" : {
@@ -747,47 +210,7 @@
         },
         "responses" : {
           "200" : {
-            "description" : "Timeout override created",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Validation failure (ttlSeconds must be positive)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_ADMIN or ROLE_SUPERADMIN",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -802,7 +225,7 @@
     "/bff/tube/admin/access/grant" : {
       "post" : {
         "tags" : [ "Tube Use Access" ],
-        "summary" : "GRANT a USER permanent may-use access (an active tube_access use override) — the way to lift a user above the default-deny use floor. ADMIN/SUPERADMIN, own-brand. Idempotent if already active.",
+        "summary" : "GRANT a USER permanent may-use access (an active tube_access use override) — the way to lift a user above the default-deny use floor. ADMIN/SUPERADMIN, own-brand.",
         "operationId" : "grantUseAccess",
         "requestBody" : {
           "content" : {
@@ -816,47 +239,7 @@
         },
         "responses" : {
           "200" : {
-            "description" : "Grant created or already active",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Validation failure on request body",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_ADMIN or ROLE_SUPERADMIN",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -871,7 +254,7 @@
     "/bff/tube/admin/access/ban" : {
       "post" : {
         "tags" : [ "Tube Use Access" ],
-        "summary" : "BAN a USER from the tube service permanently (an active banned override, expires_at NULL). Denies even an active grantee (ban>grant). Must be revoked explicitly. ADMIN/SUPERADMIN, own-brand.",
+        "summary" : "BAN a USER from the tube service permanently (an active banned override, expires_at NULL). Denies even an active grantee (ban>grant). ADMIN/SUPERADMIN, own-brand.",
         "operationId" : "banUseAccess",
         "requestBody" : {
           "content" : {
@@ -885,47 +268,7 @@
         },
         "responses" : {
           "200" : {
-            "description" : "Ban override created",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Validation failure on request body",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_ADMIN or ROLE_SUPERADMIN",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Access"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -940,41 +283,11 @@
     "/bff/tube/superadmin/access" : {
       "get" : {
         "tags" : [ "Tube Use Access" ],
-        "summary" : "List all ACTIVE tube_access overrides (scoped to the caller's brand; SUPERADMIN sees all brands). SUPERADMIN only.",
+        "summary" : "List all ACTIVE tube_access overrides (scoped to the caller's brand; SUPERADMIN sees all). SUPERADMIN.",
         "operationId" : "listActiveUseAccess",
         "responses" : {
           "200" : {
-            "description" : "Active override list",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AccessList"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AccessList"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_SUPERADMIN",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AccessList"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -989,7 +302,7 @@
     "/bff/tube/superadmin/access/{userSubject}/history" : {
       "get" : {
         "tags" : [ "Tube Use Access" ],
-        "summary" : "The full grant/timeout/ban HISTORY (active + revoked = audit trail) for a principal (scoped to the caller's brand; SUPERADMIN sees all). Revoked rows are retained (never deleted). SUPERADMIN only.",
+        "summary" : "The full grant/timeout/ban HISTORY (active + revoked = audit) for a principal (scoped to the caller's brand; SUPERADMIN sees all). SUPERADMIN.",
         "operationId" : "useAccessHistory",
         "parameters" : [ {
           "name" : "userSubject",
@@ -1001,37 +314,7 @@
         } ],
         "responses" : {
           "200" : {
-            "description" : "History list (may be empty)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AccessList"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AccessList"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_SUPERADMIN",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AccessList"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -1050,7 +333,7 @@
         "operationId" : "listSubscriptions",
         "responses" : {
           "200" : {
-            "description" : "List of subscribed channels (may be empty if not yet synced)",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -1058,151 +341,6 @@
                 }
               }
             }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SubscriptionList"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No active tube_access grant or brand unresolvable",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SubscriptionList"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SubscriptionList"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bff/tube/subscriptions/liked" : {
-      "get" : {
-        "tags" : [ "Tube Subscriptions" ],
-        "summary" : "The current user's liked YouTube videos, one page at a time, read live from Google and never stored. Use-gated + owner-scoped.",
-        "operationId" : "listLikedVideos",
-        "parameters" : [ {
-          "name" : "pageToken",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "A page of liked videos",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/LikedVideos"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/LikedVideos"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No tube_access grant, brand unresolvable, or reauth_required",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/LikedVideos"
-                }
-              }
-            }
-          },
-          "409" : {
-            "description" : "No live Google connection (connect first)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/LikedVideos"
-                }
-              }
-            }
-          },
-          "502" : {
-            "description" : "Google API call failed",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/LikedVideos"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bff/tube/media/verify" : {
-      "get" : {
-        "tags" : [ "Tube Media Signing" ],
-        "summary" : "Verify a signed media URL for the tube-media nginx sidecar's auth_request. PUBLIC — no JWT (the HMAC signature is the credential). 200 if the signature is valid AND unexpired for (sub, domain, path, exp) AND no moderator holds the video; 403 (empty body) otherwise. Fail-closed and non-leaking on any missing/malformed parameter.",
-        "operationId" : "verifyMediaUrl",
-        "parameters" : [ {
-          "name" : "path",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "name" : "sig",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "name" : "exp",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "name" : "sub",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "name" : "domain",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
           }
         }
       }
@@ -1222,47 +360,7 @@
         } ],
         "responses" : {
           "200" : {
-            "description" : "Signed media URL and its expiry",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SignedUrl"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Path fails allowlist validation (possible traversal attempt)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SignedUrl"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SignedUrl"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No tube_access use grant, active ban, path owner != caller, or the video is held by a moderator",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SignedUrl"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -1281,37 +379,7 @@
         "operationId" : "googleConnectStatus",
         "responses" : {
           "200" : {
-            "description" : "Connection status (connected or not)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConnectStatus"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConnectStatus"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No active tube_access grant, active ban, or brand unresolvable",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ConnectStatus"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -1326,36 +394,33 @@
     "/bff/tube/google-connect/callback" : {
       "get" : {
         "tags" : [ "Tube Google Connect" ],
-        "summary" : "Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token, then send the browser back to My Tube with the outcome. Use-gated + owner-scoped.",
+        "summary" : "Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token. The state binds the principal (the callback hop carries no bearer of its own). Use-gated + owner-scoped.",
         "operationId" : "googleConnectCallback",
         "parameters" : [ {
           "name" : "code",
           "in" : "query",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "type" : "string"
           }
         }, {
           "name" : "state",
           "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "name" : "error",
-          "in" : "query",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "type" : "string"
           }
         } ],
         "responses" : {
-          "302" : {
-            "description" : "Back to My Tube, with the outcome in ?youtube="
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT"
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectStatus"
+                }
+              }
+            }
           }
         }
       }
@@ -1367,37 +432,7 @@
         "operationId" : "googleAuthorizeUrl",
         "responses" : {
           "200" : {
-            "description" : "The Google consent URL",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AuthorizeUrl"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AuthorizeUrl"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "No active tube_access grant or brand unresolvable",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AuthorizeUrl"
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -1412,7 +447,7 @@
     "/bff/tube/admin/access/{accessType}/{userSubject}" : {
       "delete" : {
         "tags" : [ "Tube Use Access" ],
-        "summary" : "RESTORE/REVOKE: CAS active->revoked for one override type for a user (row retained = audit). accessType = use|banned: revoke 'banned' to restore use; revoke 'use' to remove a grant. No-op if no active override exists. ADMIN/SUPERADMIN, own-brand.",
+        "summary" : "RESTORE/REVOKE: lift the active override of a type for a user (CAS active->revoked; the row is retained = audit). accessType = use|banned: revoke 'banned' to restore use; revoke 'use' to remove a grant. ADMIN/SUPERADMIN, own-brand.",
         "operationId" : "revokeUseAccess",
         "parameters" : [ {
           "name" : "accessType",
@@ -1431,59 +466,7 @@
         } ],
         "responses" : {
           "200" : {
-            "description" : "Override revoked (or no active override — no-op)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : {
-                    "type" : "object"
-                  }
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "accessType must be 'use' or 'banned'",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : {
-                    "type" : "object"
-                  }
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : {
-                    "type" : "object"
-                  }
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Caller lacks ROLE_ADMIN or ROLE_SUPERADMIN",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : {
-                    "type" : "object"
-                  }
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Unexpected server error",
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -1510,65 +493,11 @@
           }
         }
       },
-      "HoldRequest" : {
-        "required" : [ "path" ],
-        "type" : "object",
-        "properties" : {
-          "path" : {
-            "maxLength" : 1024,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "reason" : {
-            "maxLength" : 1024,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        }
-      },
-      "Hold" : {
-        "type" : "object",
-        "properties" : {
-          "domain" : {
-            "type" : "string"
-          },
-          "ownerSubject" : {
-            "type" : "string"
-          },
-          "path" : {
-            "type" : "string"
-          },
-          "state" : {
-            "type" : "string"
-          },
-          "heldBySubject" : {
-            "type" : "string"
-          },
-          "reason" : {
-            "type" : "string"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "liftedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "liftedBySubject" : {
-            "type" : "string"
-          },
-          "liftReason" : {
-            "type" : "string"
-          }
-        }
-      },
       "ReportRequest" : {
         "required" : [ "jobId", "result", "workerId" ],
         "type" : "object",
         "properties" : {
           "jobId" : {
-            "minLength" : 1,
             "type" : "string"
           },
           "workerId" : {
@@ -1577,7 +506,6 @@
             "type" : "string"
           },
           "result" : {
-            "minLength" : 1,
             "type" : "string"
           },
           "bytes" : {
@@ -1684,6 +612,9 @@
           "connected" : {
             "type" : "boolean"
           },
+          "googleEmail" : {
+            "type" : "string"
+          },
           "scopes" : {
             "type" : "string"
           },
@@ -1693,41 +624,6 @@
           },
           "reauthRequired" : {
             "type" : "boolean"
-          }
-        }
-      },
-      "PickedVideo" : {
-        "required" : [ "videoId" ],
-        "type" : "object",
-        "properties" : {
-          "videoId" : {
-            "minLength" : 1,
-            "pattern" : "[A-Za-z0-9_-]{11}",
-            "type" : "string"
-          },
-          "channelId" : {
-            "maxLength" : 255,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "title" : {
-            "maxLength" : 1024,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        }
-      },
-      "PickedVideos" : {
-        "required" : [ "videos" ],
-        "type" : "object",
-        "properties" : {
-          "videos" : {
-            "maxItems" : 50,
-            "minItems" : 0,
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PickedVideo"
-            }
           }
         }
       },
@@ -1870,12 +766,6 @@
           "syncedAt" : {
             "type" : "string",
             "format" : "date-time"
-          },
-          "latestVideoId" : {
-            "type" : "string"
-          },
-          "latestVideoTitle" : {
-            "type" : "string"
           }
         }
       },
@@ -1887,40 +777,6 @@
             "items" : {
               "$ref" : "#/components/schemas/Subscription"
             }
-          }
-        }
-      },
-      "LikedVideo" : {
-        "type" : "object",
-        "properties" : {
-          "videoId" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "channelId" : {
-            "type" : "string"
-          },
-          "channelTitle" : {
-            "type" : "string"
-          },
-          "thumbnailUrl" : {
-            "type" : "string"
-          }
-        }
-      },
-      "LikedVideos" : {
-        "type" : "object",
-        "properties" : {
-          "videos" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/LikedVideo"
-            }
-          },
-          "nextPageToken" : {
-            "type" : "string"
           }
         }
       },
@@ -1941,24 +797,6 @@
         "properties" : {
           "authorizeUrl" : {
             "type" : "string"
-          }
-        }
-      },
-      "UsageList" : {
-        "type" : "object",
-        "properties" : {
-          "domain" : {
-            "type" : "string"
-          },
-          "defaultBudgetBytes" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "usages" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Usage"
-            }
           }
         }
       }

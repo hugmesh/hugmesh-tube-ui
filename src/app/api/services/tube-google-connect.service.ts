@@ -100,7 +100,7 @@ export class TubeGoogleConnectService extends BaseService {
   static readonly GoogleConnectCallbackPath = '/bff/tube/google-connect/callback';
 
   /**
-   * Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token, then send the browser back to My Tube with the outcome. Use-gated + owner-scoped.
+   * Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token. The state binds the principal (the callback hop carries no bearer of its own). Use-gated + owner-scoped.
    *
    *
    *
@@ -109,13 +109,13 @@ export class TubeGoogleConnectService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  googleConnectCallback$Response(params?: GoogleConnectCallback$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+  googleConnectCallback$Response(params: GoogleConnectCallback$Params, context?: HttpContext): Promise<StrictHttpResponse<ConnectStatus>> {
     const obs = googleConnectCallback(this.http, this.rootUrl, params, context);
     return firstValueFrom(obs);
   }
 
   /**
-   * Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token, then send the browser back to My Tube with the outcome. Use-gated + owner-scoped.
+   * Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token. The state binds the principal (the callback hop carries no bearer of its own). Use-gated + owner-scoped.
    *
    *
    *
@@ -124,9 +124,9 @@ export class TubeGoogleConnectService extends BaseService {
    *
    * This method doesn't expect any request body.
    */
-  googleConnectCallback(params?: GoogleConnectCallback$Params, context?: HttpContext): Promise<void> {
+  googleConnectCallback(params: GoogleConnectCallback$Params, context?: HttpContext): Promise<ConnectStatus> {
     const resp = this.googleConnectCallback$Response(params, context);
-    return resp.then((r: StrictHttpResponse<void>): void => r.body);
+    return resp.then((r: StrictHttpResponse<ConnectStatus>): ConnectStatus => r.body);
   }
 
   /** Path part for operation `googleAuthorizeUrl()` */
