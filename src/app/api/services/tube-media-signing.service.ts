@@ -12,8 +12,6 @@ import { StrictHttpResponse } from '../strict-http-response';
 import { SignedUrl } from '../models/signed-url';
 import { signMediaUrl } from '../fn/tube-media-signing/sign-media-url';
 import { SignMediaUrl$Params } from '../fn/tube-media-signing/sign-media-url';
-import { verifyMediaUrl } from '../fn/tube-media-signing/verify-media-url';
-import { VerifyMediaUrl$Params } from '../fn/tube-media-signing/verify-media-url';
 
 
 /**
@@ -23,39 +21,6 @@ import { VerifyMediaUrl$Params } from '../fn/tube-media-signing/verify-media-url
 export class TubeMediaSigningService extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
-  }
-
-  /** Path part for operation `verifyMediaUrl()` */
-  static readonly VerifyMediaUrlPath = '/bff/tube/media/verify';
-
-  /**
-   * Verify a signed media URL for the tube-media nginx sidecar's auth_request. PUBLIC — no JWT (the HMAC signature is the credential). 200 if the signature is valid AND unexpired for (sub, domain, path, exp) AND no moderator holds the video; 403 (empty body) otherwise. Fail-closed and non-leaking on any missing/malformed parameter.
-   *
-   *
-   *
-   * This method provides access to the full `HttpResponse`, allowing access to response headers.
-   * To access only the response body, use `verifyMediaUrl()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  verifyMediaUrl$Response(params?: VerifyMediaUrl$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
-    const obs = verifyMediaUrl(this.http, this.rootUrl, params, context);
-    return firstValueFrom(obs);
-  }
-
-  /**
-   * Verify a signed media URL for the tube-media nginx sidecar's auth_request. PUBLIC — no JWT (the HMAC signature is the credential). 200 if the signature is valid AND unexpired for (sub, domain, path, exp) AND no moderator holds the video; 403 (empty body) otherwise. Fail-closed and non-leaking on any missing/malformed parameter.
-   *
-   *
-   *
-   * This method provides access only to the response body.
-   * To access the full response (for headers, for example), `verifyMediaUrl$Response()` instead.
-   *
-   * This method doesn't expect any request body.
-   */
-  verifyMediaUrl(params?: VerifyMediaUrl$Params, context?: HttpContext): Promise<void> {
-    const resp = this.verifyMediaUrl$Response(params, context);
-    return resp.then((r: StrictHttpResponse<void>): void => r.body);
   }
 
   /** Path part for operation `signMediaUrl()` */

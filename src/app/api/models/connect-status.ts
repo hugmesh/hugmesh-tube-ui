@@ -4,6 +4,7 @@
 export interface ConnectStatus {
   connected?: boolean;
   connectedAt?: string;
+  googleEmail?: string;
   reauthRequired?: boolean;
   scopes?: string;
 }

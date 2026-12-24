@@ -64,24 +64,6 @@ export interface Subscription {
   channelTitle: string | null;
   thumbnailUrl: string | null;
   syncedAt: string | null;
-  /** The channel's newest video as of the last sync; empty when it has none. */
-  latestVideoId?: string | null;
-  latestVideoTitle?: string | null;
-}
-
-/** TubeGoogleDto.LikedVideo: a video the caller liked on YouTube. */
-export interface LikedVideo {
-  videoId: string;
-  title: string | null;
-  channelId: string | null;
-  channelTitle: string | null;
-  thumbnailUrl: string | null;
-}
-
-/** TubeGoogleDto.LikedVideos: one page of them; no `nextPageToken` on the last. */
-export interface LikedVideos {
-  videos: LikedVideo[];
-  nextPageToken?: string | null;
 }
 
 /** TubeGoogleDto.SubscriptionList — the subscriptions list-response wrapper. */
@@ -227,9 +209,7 @@ export class TubeApiError extends Error {
  *   USER  (authenticated floor; default-deny use enforced by TubeAccessGuard):
  *     listQueue        GET  /bff/tube/downloads        → JobList (my own jobs)
  *     enqueue          POST /bff/tube/downloads        → JobList (enqueue from subs)
- *     enqueueVideo     POST /bff/tube/downloads/videos → JobList (one picked video)
  *     getSubscriptions GET  /bff/tube/subscriptions    → SubscriptionList (my subs)
- *     likedVideos      GET  /bff/tube/subscriptions/liked → LikedVideos (read live)
  *     syncSubscriptions POST /bff/tube/subscriptions/sync → SyncResult (mirror from Google)
  *     googleConnectStatus GET  /bff/tube/google-connect/status     → ConnectStatus
  *     googleAuthorizeUrl  GET  /bff/tube/google-connect/authorize  → AuthorizeUrl
@@ -334,26 +314,6 @@ export class TubeService {
    *  the storage budget is full). 403 on the default-deny floor. */
   enqueueFromSubscriptions(): Promise<JobList> {
     return this.run<unknown, JobList>(this.downloads.enqueueDownloadJobs());
-  }
-
-  /** POST /bff/tube/downloads/videos → TubeDownloadDto.JobList: queue one picked video. */
-  enqueueVideo(video: { videoId: string; channelId: string | null; title: string | null }): Promise<JobList> {
-    return this.run<unknown, JobList>(
-      this.downloads.enqueueVideos({
-        body: {
-          videos: [{
-            videoId: video.videoId,
-            channelId: video.channelId ?? undefined,
-            title: video.title ?? undefined,
-          }],
-        },
-      }),
-    );
-  }
-
-  /** GET /bff/tube/subscriptions/liked → TubeGoogleDto.LikedVideos, read live from YouTube. */
-  likedVideos(pageToken?: string): Promise<LikedVideos> {
-    return this.run<unknown, LikedVideos>(this.subscriptions.listLikedVideos({ pageToken }));
   }
 
   /** GET /bff/tube/subscriptions → TubeGoogleDto.SubscriptionList (the caller's OWN

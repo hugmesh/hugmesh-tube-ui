@@ -1,9 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
-import { YoutubePlayerComponent } from './youtube-player.component';
 import {
-  LikedVideo,
   TubeService,
   DownloadJob,
   Subscription,
@@ -96,19 +94,10 @@ type ConnectPanel =
  * with aria-valuenow/min/max; the disabled enqueue button keeps a visible
  * describedby help reason; each video player carries an accessibleName.
  */
-/** What `?youtube=` says when Google sends the browser back here. */
-const BACK_FROM_GOOGLE: Record<string, string> = {
-  denied: 'You cancelled at Google, so My Tube has no access to your YouTube. Nothing was changed.',
-  unticked:
-    'Google finished without the YouTube permission. Try again and leave the YouTube box ticked.',
-  expired: 'That took too long, or it was started in another session. Try again.',
-  failed: 'Google could not finish connecting. Nothing was changed. Try again.',
-};
-
 @Component({
   selector: 'hug-tube-my',
   standalone: true,
-  imports: [CommonModule, YoutubePlayerComponent],
+  imports: [CommonModule],
   templateUrl: './tube-my.component.html',
   styleUrl: './tube-my.component.scss',
 })
@@ -161,33 +150,6 @@ export class TubeMyComponent implements OnInit {
    *  never claims it can succeed. */
   readonly canSync = computed(() => this.googleConnected() && !this.reauthRequired());
 
-  // ── YouTube: liked videos and playing in the page ─────────────────────────
-
-  readonly liked = signal<LikedVideo[]>([]);
-  readonly likedMore = signal<string | null>(null);
-  readonly likedState = signal<'idle' | 'loading' | 'ready' | 'failed'>('idle');
-  readonly likedError = signal('');
-  /** The card whose video is playing: `liked:<id>` or `sub:<channel>`. One at a time. */
-  readonly playing = signal('');
-  /** Video ids being queued right now. */
-  readonly adding = signal<ReadonlySet<string>>(new Set());
-
-  /** What the queue button did, shown right under it. */
-  readonly queueNotice = signal('');
-  readonly queueError = signal('');
-
-  /** Why the queue button is off, or '' when it can do something. */
-  readonly enqueueBlocked = computed(() => {
-    if (this.budgetFull()) return 'Your storage budget is full — an admin can raise it.';
-    if (this.canSync() || this.subscriptions().some((s) => !!s.latestVideoId)) return '';
-    return this.googleConnected()
-      ? 'Allow YouTube access again first: your permission ran out.'
-      : 'Allow YouTube access first, so My Tube knows which channels you follow.';
-  });
-
-  /** Video ids already in the download queue, whatever their state. */
-  readonly queuedIds = computed(() => new Set(this.jobs().map((j) => j.videoId)));
-
   /** The completed jobs that have a contentPath = watchable in-platform. */
   readonly watchable = computed(() =>
     this.jobs().filter((j) => j.state === 'done' && !!j.contentPath),
@@ -221,56 +183,7 @@ export class TubeMyComponent implements OnInit {
   trackChannel = (_: number, s: Subscription): string => s.channelId;
 
   ngOnInit(): void {
-    const outcome = this.takeOutcome();
-    if (BACK_FROM_GOOGLE[outcome]) this.connectError.set(BACK_FROM_GOOGLE[outcome]);
-    void this.reload().then(async () => {
-      if (outcome === 'connected' && this.canSync()) await this.sync();
-      if (this.canSync()) await this.loadLiked();
-    });
-  }
-
-  /** Read `?youtube=` once and take it off the address, so a reload does not repeat it. */
-  protected takeOutcome(): string {
-    const url = new URL(window.location.href);
-    const outcome = url.searchParams.get('youtube') ?? '';
-    if (outcome) {
-      url.searchParams.delete('youtube');
-      window.history.replaceState(window.history.state, '', url);
-    }
-    return outcome;
-  }
-
-  /** The first page of liked videos, or the next one. */
-  async loadLiked(more = false): Promise<void> {
-    if (!this.canSync() || this.likedState() === 'loading') return;
-    this.likedState.set('loading');
-    this.likedError.set('');
-    try {
-      const page = await this.tube.likedVideos(more ? this.likedMore() ?? undefined : undefined);
-      const videos = page.videos ?? [];
-      this.liked.update((have) => (more ? [...have, ...videos] : videos));
-      this.likedMore.set(page.nextPageToken ?? null);
-      this.likedState.set('ready');
-    } catch (e) {
-      this.likedState.set('failed');
-      this.likedError.set(reason(e, 'Could not load your liked videos.'));
-      await this.loadConnectStatus();
-    }
-  }
-
-  /** Add one picked video to the download queue. */
-  async add(video: { videoId: string; channelId: string | null; title: string | null }): Promise<void> {
-    if (this.budgetFull() || this.adding().has(video.videoId)) return;
-    this.adding.update((ids) => new Set(ids).add(video.videoId));
-    this.likedError.set('');
-    try {
-      await this.tube.enqueueVideo(video);
-      this.jobs.set((await this.tube.listQueue()).jobs ?? []);
-    } catch (e) {
-      this.likedError.set(reason(e, 'Could not add that video to your downloads.'));
-    } finally {
-      this.adding.update((ids) => new Set([...ids].filter((id) => id !== video.videoId)));
-    }
+    void this.reload();
   }
 
   /** Load (or refresh) the caller's download queue from
@@ -367,33 +280,22 @@ export class TubeMyComponent implements OnInit {
   }
 
   /**
-   * Queue the newest video of every channel. Reads the channels from YouTube first
-   * (when it may), so this works on a first visit too, then says what really happened:
-   * how many were added, or why none were.
+   * Enqueue new downloads from the caller's subscriptions via
+   * `POST /bff/tube/downloads`. Belt-and-braces guard: never POSTs when
+   * {@link budgetFull} is true (the button is also disabled in the template
+   * when the budget is full). Updates the jobs list from the response (the
+   * BFF returns the full updated queue including new `queued` entries).
    */
   async enqueue(): Promise<void> {
-    if (this.enqueueBlocked()) return;
+    if (this.budgetFull()) return;
     this.enqueuing.set(true);
-    this.queueNotice.set('');
-    this.queueError.set('');
+    this.error.set('');
+    this.notice.set('');
     try {
-      if (this.canSync() && !(await this.sync())) {
-        this.queueError.set(this.connectError());
-        return;
-      }
-      const before = this.queuedIds();
-      await this.tube.enqueueFromSubscriptions();
-      this.jobs.set((await this.tube.listQueue()).jobs ?? []);
+      const res = await this.tube.enqueueFromSubscriptions();
+      this.jobs.set(res.jobs ?? []);
       this.players.set({}); // re-sign on demand against the refreshed queue rows
-      const added = [...this.queuedIds()].filter((id) => !before.has(id)).length;
-      this.notice.set('');
-      this.queueNotice.set(
-        added > 0
-          ? `Added ${added} new video${added === 1 ? '' : 's'} to your downloads.`
-          : this.subscriptions().length === 0
-            ? 'Your YouTube account does not follow any channels, so there is nothing to add.'
-            : 'Nothing new: the newest video of every channel is already in your downloads.',
-      );
+      this.notice.set('Enqueued new downloads from your subscriptions.');
     } catch (e) {
       this.handle(e);
     } finally {
@@ -433,9 +335,7 @@ export class TubeMyComponent implements OnInit {
       this.leaveFor(url);
     } catch (e) {
       this.connectError.set(
-        e instanceof TubeApiError && e.status === 503
-          ? e.message
-          : e instanceof TubeApiError && e.isForbidden
+        e instanceof TubeApiError && e.isForbidden
           ? 'The BFF refused to start the Google connect flow (403 — no active Tube use grant, or banned).'
           : 'Could not reach the connect service to start the Google flow. Nothing was changed — try again.',
       );
@@ -459,8 +359,8 @@ export class TubeMyComponent implements OnInit {
    * On failure the connect status is re-read: a failed Google refresh marks
    * reauth_required server-side and the panel must show that truth.
    */
-  async sync(): Promise<boolean> {
-    if (!this.canSync()) return false; // belt-and-braces: never POST a sync that cannot succeed
+  async sync(): Promise<void> {
+    if (!this.canSync()) return; // belt-and-braces: never POST a sync that cannot succeed
     this.syncing.set(true);
     this.connectError.set('');
     this.notice.set('');
@@ -470,20 +370,16 @@ export class TubeMyComponent implements OnInit {
       this.subscriptions.set(subs.subscriptions ?? []);
       const n = res?.synced ?? 0;
       this.notice.set(`Synced ${n} subscription${n === 1 ? '' : 's'} from YouTube.`);
-      return true;
     } catch (e) {
-      // The BFF marks reauth_required on a failed refresh — surface the truth.
-      await this.loadConnectStatus();
-      // A 403 means "no Tube access" or "Google wants a new permission". Only the first one
-      // also refuses the status.
-      if (e instanceof TubeApiError && e.isForbidden && this.connect().kind !== 'known') {
-        this.handle(e);
+      if (e instanceof TubeApiError && e.isForbidden) {
+        this.handle(e); // the default-deny use floor — the page-level denied panel
       } else {
         this.connectError.set(
-          `Subscription sync failed — your channels were NOT updated. ${reason(e, '')}`.trim(),
+          'Subscription sync failed — your channels were NOT updated. If Google rejected the stored credential, reconnect below.',
         );
       }
-      return false;
+      // The BFF marks reauth_required on a failed refresh — surface the truth.
+      await this.loadConnectStatus();
     } finally {
       this.syncing.set(false);
     }
@@ -501,11 +397,7 @@ export class TubeMyComponent implements OnInit {
     try {
       const status = await this.tube.googleDisconnect();
       this.connect.set({ kind: 'known', status: status ?? {} });
-      this.liked.set([]);
-      this.likedMore.set(null);
-      this.likedState.set('idle');
-      this.playing.set('');
-      this.notice.set('YouTube access removed: Google account disconnected.');
+      this.notice.set('Google account disconnected.');
     } catch {
       this.connectError.set(
         'Disconnect failed — your Google connection was NOT changed. Try again.',
@@ -542,11 +434,4 @@ export class TubeMyComponent implements OnInit {
     }
     this.error.set('Could not load your Tube downloads. Please try again.');
   }
-}
-
-/** The server's own words when it gave some, else `fallback`. */
-function reason(e: unknown, fallback: string): string {
-  return e instanceof TubeApiError && e.status >= 500 && !/^(Http failure|request failed)/.test(e.message)
-    ? e.message
-    : fallback;
 }
