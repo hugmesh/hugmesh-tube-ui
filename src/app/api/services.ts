@@ -9,3 +9,4 @@ export { TubeDownloadsService } from './services/tube-downloads.service';
 export { TubeStorageBudgetAdminService } from './services/tube-storage-budget-admin.service';
 export { TubeUseAccessService } from './services/tube-use-access.service';
 export { TubeMediaSigningService } from './services/tube-media-signing.service';
+export { TubeImportsService } from './services/tube-imports.service';

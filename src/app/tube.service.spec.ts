@@ -140,6 +140,30 @@ describe('TubeService (BFF endpoint contract)', () => {
     expect(res.connected).toBeFalse();
   });
 
+  it('importedVideos → GET /bff/tube/imports (stored, no Google call) with liked and uploads apart', async () => {
+    const p = service.importedVideos();
+    expectOne('GET', '/bff/tube/imports').flush({
+      liked: [{ videoId: 'aaaaaaaaaaa', title: 'Liked', channelId: 'UC1', channelTitle: 'A', thumbnailUrl: null }],
+      uploads: [{ videoId: 'bbbbbbbbbbb', title: 'Mine', channelId: 'UCme', channelTitle: 'Me', thumbnailUrl: null }],
+    });
+    const res = await p;
+    expect(res.liked.map((v) => v.videoId)).toEqual(['aaaaaaaaaaa']);
+    expect(res.uploads.map((v) => v.videoId)).toEqual(['bbbbbbbbbbb']);
+  });
+
+  it('resyncImports → POST /bff/tube/imports/sync and returns how many of each there are now', async () => {
+    const p = service.resyncImports();
+    expectOne('POST', '/bff/tube/imports/sync').flush({ liked: 4, uploads: 2 });
+    expect(await p).toEqual({ liked: 4, uploads: 2 });
+  });
+
+  it('resyncImports surfaces a refused Re-sync as a rejection with its status', async () => {
+    const p = service.resyncImports();
+    httpMock.expectOne('/bff/tube/imports/sync')
+      .flush({ message: 'no Google connection; connect first' }, { status: 409, statusText: 'Conflict' });
+    await expectAsync(p).toBeRejectedWith(jasmine.objectContaining({ status: 409 }));
+  });
+
   it('syncSubscriptions → POST /bff/tube/subscriptions/sync and returns the synced count', async () => {
     const p = service.syncSubscriptions();
     expectOne('POST', '/bff/tube/subscriptions/sync').flush({ synced: 7 });

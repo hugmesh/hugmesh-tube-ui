@@ -50,10 +50,12 @@ describe('TubeMyComponent (My Tube user console)', () => {
       'googleAuthorizeUrl',
       'googleDisconnect',
       'syncSubscriptions',
-      'likedVideos',
+      'importedVideos',
+      'resyncImports',
       'enqueueVideo',
     ]);
-    tube.likedVideos.and.resolveTo({ videos: [] });
+    tube.importedVideos.and.resolveTo({ liked: [], uploads: [] });
+    tube.resyncImports.and.resolveTo({ liked: 0, uploads: 0 });
     tube.syncSubscriptions.and.resolveTo({ synced: 0 });
     if (queue instanceof Promise) tube.listQueue.and.returnValue(queue);
     else tube.listQueue.and.resolveTo(queue);
@@ -183,17 +185,20 @@ describe('TubeMyComponent (My Tube user console)', () => {
     fixture.detectChanges();
   }
 
-  it('back from Google with the permission: reads the channels and the liked videos by itself', async () => {
+  it('back from Google with the permission: reads the channels and shows the videos the BFF imported', async () => {
     await backFromGoogle('connected', { connected: true });
     expect(tube.syncSubscriptions).toHaveBeenCalledTimes(1);
-    expect(tube.likedVideos).toHaveBeenCalledTimes(1);
+    expect(tube.importedVideos).toHaveBeenCalledTimes(1);
+    // The BFF imports on connect by itself; the page does not ask for a second import.
+    expect(tube.resyncImports).not.toHaveBeenCalled();
   });
 
   it('back from Google without it: says why, and asks YouTube for nothing', async () => {
     await backFromGoogle('unticked', { connected: false });
     expect(el().querySelector('[data-testid="tube-google-error"]')!.textContent).toContain('leave the YouTube box ticked');
     expect(tube.syncSubscriptions).not.toHaveBeenCalled();
-    expect(tube.likedVideos).not.toHaveBeenCalled();
+    expect(tube.importedVideos).not.toHaveBeenCalled();
+    expect(tube.resyncImports).not.toHaveBeenCalled();
   });
 
   it('a mesh without a Google app says that instead of leaving for Google', async () => {
@@ -215,13 +220,14 @@ describe('TubeMyComponent (My Tube user console)', () => {
     expect(el().querySelector('[data-testid="tube-google-reauth"]')).not.toBeNull();
   });
 
-  // ── Liked videos ──────────────────────────────────────────────────────────
+  // ── Imported from YouTube: liked videos + own uploads ─────────────────────
 
   const song = { videoId: 'dQw4w9WgXcQ', title: 'Song', channelId: 'UC1', channelTitle: 'Band', thumbnailUrl: null };
+  const mine = { videoId: 'bbbbbbbbbbb', title: 'My trip', channelId: 'UCme', channelTitle: 'Me', thumbnailUrl: null };
 
   async function withLiked(): Promise<void> {
     await setup({ jobs: [] }, { subscriptions: [] }, { connected: true });
-    tube.likedVideos.and.resolveTo({ videos: [song], nextPageToken: 'p2' });
+    tube.importedVideos.and.resolveTo({ liked: [song], uploads: [mine] });
     await fixture.componentInstance.loadLiked();
     fixture.detectChanges();
   }
@@ -245,7 +251,7 @@ describe('TubeMyComponent (My Tube user console)', () => {
     expect(el().querySelector('iframe')).toBeNull();
   });
 
-  it('downloads one liked video, and shows more on request', async () => {
+  it('downloads one liked video', async () => {
     await withLiked();
     tube.enqueueVideo.and.resolveTo({ jobs: [] });
     tube.listQueue.and.resolveTo({ jobs: [job({ videoId: song.videoId })] });
@@ -254,20 +260,61 @@ describe('TubeMyComponent (My Tube user console)', () => {
     fixture.detectChanges();
     expect(tube.enqueueVideo).toHaveBeenCalledOnceWith({ videoId: song.videoId, channelId: 'UC1', title: 'Song' });
     expect(el().querySelector('[data-testid="tube-add-dQw4w9WgXcQ"]')!.textContent).toContain('In your downloads');
-
-    tube.likedVideos.and.resolveTo({ videos: [{ ...song, videoId: 'aaaaaaaaaaa' }] });
-    await fixture.componentInstance.loadLiked(true);
-    expect(tube.likedVideos.calls.mostRecent().args).toEqual(['p2']);
-    expect(fixture.componentInstance.liked().length).toBe(2);
-    expect(fixture.componentInstance.likedMore()).toBeNull();
   });
 
-  it('a refusal from YouTube is shown in its own words', async () => {
+  it('own uploads are listed apart from liked videos and play under their own card', async () => {
+    await withLiked();
+    expect(el().querySelector('[data-testid="tube-uploads"] [data-testid="tube-upload-bbbbbbbbbbb"]')).not.toBeNull();
+    expect(el().querySelector('[data-testid="tube-liked"] [data-testid="tube-upload-bbbbbbbbbbb"]')).toBeNull();
+    el().querySelector<HTMLButtonElement>('[data-testid="tube-upload-bbbbbbbbbbb"] .tube-video__open')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.playing()).toBe('upload:bbbbbbbbbbb');
+    expect(el().querySelectorAll('[data-testid="tube-yt-player"]').length).toBe(1);
+  });
+
+  it('empty lists say what to do', async () => {
     await setup({ jobs: [] }, { subscriptions: [] }, { connected: true });
-    tube.likedVideos.and.rejectWith(new TubeApiError(502, 'The YouTube Data API is switched off'));
-    await fixture.componentInstance.loadLiked();
+    for (let i = 0; i < 3; i++) await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="tube-liked-empty"]')!.textContent).toContain('Re-sync');
+    expect(el().querySelector('[data-testid="tube-uploads-empty"]')).not.toBeNull();
+  });
+
+  it('Re-sync reads YouTube again, then shows the new lists and what it found', async () => {
+    await withLiked();
+    const reads = tube.importedVideos.calls.count();
+    tube.resyncImports.and.resolveTo({ liked: 2, uploads: 1 });
+    tube.importedVideos.and.resolveTo({ liked: [song, { ...song, videoId: 'ccccccccccc' }], uploads: [mine] });
+    el().querySelector<HTMLButtonElement>('[data-testid="tube-imports-resync"]')!.click();
+    for (let i = 0; i < 3; i++) await fixture.whenStable();
+    fixture.detectChanges();
+    expect(tube.resyncImports).toHaveBeenCalledTimes(1);
+    expect(tube.importedVideos.calls.count()).toBe(reads + 1);
+    expect(fixture.componentInstance.liked().length).toBe(2);
+    expect(el().querySelector('[data-testid="tube-imports-notice"]')!.textContent)
+      .toContain('2 liked videos and 1 of your own upload');
+  });
+
+  it('a refused Re-sync is shown in its own words, keeps the lists and re-reads the connection', async () => {
+    await withLiked();
+    const statusReads = tube.googleConnectStatus.calls.count();
+    tube.resyncImports.and.rejectWith(new TubeApiError(502, 'The YouTube Data API is switched off'));
+    await fixture.componentInstance.resyncImports();
     fixture.detectChanges();
     expect(el().querySelector('[data-testid="tube-liked-error"]')!.textContent).toContain('switched off');
+    expect(fixture.componentInstance.liked()).toEqual([song]);
+    expect(tube.googleConnectStatus.calls.count()).toBe(statusReads + 1);
+  });
+
+  it('Re-sync is off while Google wants a new permission, and asks YouTube for nothing', async () => {
+    await setup({ jobs: [] }, { subscriptions: [] }, { connected: true, reauthRequired: true });
+    for (let i = 0; i < 3; i++) await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el().querySelector<HTMLButtonElement>('[data-testid="tube-imports-resync"]')!.disabled).toBeTrue();
+    await fixture.componentInstance.resyncImports();
+    expect(tube.resyncImports).not.toHaveBeenCalled();
+    // What was imported before is still shown.
+    expect(tube.importedVideos).toHaveBeenCalled();
   });
 
   it('a 403 (default-deny use) shows the "access not yet granted" panel, not a generic error', async () => {
@@ -449,6 +496,8 @@ describe('TubeMyComponent (My Tube user console)', () => {
   it('disconnect wiring: POSTs the disconnect and the panel adopts the returned (not-connected) status', async () => {
     await setup({ jobs: [] }, { subscriptions: [] }, { connected: true, googleEmail: 'a@g' });
     tube.googleDisconnect.and.resolveTo({ connected: false });
+    fixture.componentInstance.liked.set([song]);
+    fixture.componentInstance.uploads.set([mine]);
 
     el().querySelector<HTMLButtonElement>('[data-testid="tube-google-disconnect"]')!.click();
     await fixture.whenStable();
@@ -462,6 +511,10 @@ describe('TubeMyComponent (My Tube user console)', () => {
     expect(el().querySelector('[data-testid="tube-my-notice"]')!.textContent).toContain(
       'disconnected',
     );
+    // Unlink removes the imports (the BFF deletes them); the page drops them too.
+    expect(fixture.componentInstance.liked()).toEqual([]);
+    expect(fixture.componentInstance.uploads()).toEqual([]);
+    expect(el().querySelector('[data-testid="tube-uploads"]')).toBeNull();
   });
 
   it('a failed disconnect is disclosed truthfully — the panel still shows the (unchanged) connected state', async () => {

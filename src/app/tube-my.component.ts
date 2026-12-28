@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 
 import { YoutubePlayerComponent } from './youtube-player.component';
 import {
-  LikedVideo,
+  ImportedVideo,
   TubeService,
   DownloadJob,
   Subscription,
@@ -161,13 +161,19 @@ export class TubeMyComponent implements OnInit {
    *  never claims it can succeed. */
   readonly canSync = computed(() => this.googleConnected() && !this.reauthRequired());
 
-  // ── YouTube: liked videos and playing in the page ─────────────────────────
+  // ── YouTube: imported liked videos + own uploads, and playing in the page ──
+  // Imported by the BFF when Google is connected and on Re-sync, removed on
+  // disconnect (hugmesh-generator#1669 item 2). Reading them makes no Google call.
 
-  readonly liked = signal<LikedVideo[]>([]);
-  readonly likedMore = signal<string | null>(null);
+  readonly liked = signal<ImportedVideo[]>([]);
+  readonly uploads = signal<ImportedVideo[]>([]);
   readonly likedState = signal<'idle' | 'loading' | 'ready' | 'failed'>('idle');
   readonly likedError = signal('');
-  /** The card whose video is playing: `liked:<id>` or `sub:<channel>`. One at a time. */
+  /** POST /bff/tube/imports/sync in flight. */
+  readonly resyncing = signal(false);
+  /** What the last Re-sync found, shown under its button. */
+  readonly resyncNotice = signal('');
+  /** The card whose video is playing: `liked:<id>`, `upload:<id>` or `sub:<channel>`. One at a time. */
   readonly playing = signal('');
   /** Video ids being queued right now. */
   readonly adding = signal<ReadonlySet<string>>(new Set());
@@ -225,7 +231,7 @@ export class TubeMyComponent implements OnInit {
     if (BACK_FROM_GOOGLE[outcome]) this.connectError.set(BACK_FROM_GOOGLE[outcome]);
     void this.reload().then(async () => {
       if (outcome === 'connected' && this.canSync()) await this.sync();
-      if (this.canSync()) await this.loadLiked();
+      if (this.googleConnected()) await this.loadLiked();
     });
   }
 
@@ -240,21 +246,40 @@ export class TubeMyComponent implements OnInit {
     return outcome;
   }
 
-  /** The first page of liked videos, or the next one. */
-  async loadLiked(more = false): Promise<void> {
-    if (!this.canSync() || this.likedState() === 'loading') return;
+  /** The imported liked videos and own uploads, from the BFF's store. */
+  async loadLiked(): Promise<void> {
+    if (!this.googleConnected() || this.likedState() === 'loading') return;
     this.likedState.set('loading');
     this.likedError.set('');
     try {
-      const page = await this.tube.likedVideos(more ? this.likedMore() ?? undefined : undefined);
-      const videos = page.videos ?? [];
-      this.liked.update((have) => (more ? [...have, ...videos] : videos));
-      this.likedMore.set(page.nextPageToken ?? null);
+      const list = await this.tube.importedVideos();
+      this.liked.set(list.liked ?? []);
+      this.uploads.set(list.uploads ?? []);
       this.likedState.set('ready');
     } catch (e) {
       this.likedState.set('failed');
-      this.likedError.set(reason(e, 'Could not load your liked videos.'));
+      this.likedError.set(reason(e, 'Could not load your YouTube videos.'));
+    }
+  }
+
+  /** Re-sync: read the liked videos and own uploads from YouTube again, then show them. */
+  async resyncImports(): Promise<void> {
+    if (!this.canSync() || this.resyncing()) return;
+    this.resyncing.set(true);
+    this.likedError.set('');
+    this.resyncNotice.set('');
+    try {
+      const r = await this.tube.resyncImports();
+      this.resyncNotice.set(
+        `Up to date: ${r.liked ?? 0} liked ${(r.liked ?? 0) === 1 ? 'video' : 'videos'}` +
+          ` and ${r.uploads ?? 0} of your own ${(r.uploads ?? 0) === 1 ? 'upload' : 'uploads'}.`,
+      );
+      await this.loadLiked();
+    } catch (e) {
+      this.likedError.set(reason(e, 'Could not re-sync your YouTube videos. Nothing was changed.'));
       await this.loadConnectStatus();
+    } finally {
+      this.resyncing.set(false);
     }
   }
 
@@ -502,10 +527,11 @@ export class TubeMyComponent implements OnInit {
       const status = await this.tube.googleDisconnect();
       this.connect.set({ kind: 'known', status: status ?? {} });
       this.liked.set([]);
-      this.likedMore.set(null);
+      this.uploads.set([]);
+      this.resyncNotice.set('');
       this.likedState.set('idle');
       this.playing.set('');
-      this.notice.set('YouTube access removed: Google account disconnected.');
+      this.notice.set('YouTube access removed: Google account disconnected, and your imported videos were removed.');
     } catch {
       this.connectError.set(
         'Disconnect failed — your Google connection was NOT changed. Try again.',
