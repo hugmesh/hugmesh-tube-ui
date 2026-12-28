@@ -14,6 +14,15 @@
     max-width: 36rem;
     justify-items: start;
   }
+
+  // The Re-sync control for the videos imported from YouTube.
+  &__imports {
+    display: grid;
+    gap: 0.4rem;
+    margin-top: 2rem;
+    max-width: 36rem;
+    justify-items: start;
+  }
 }
 
 // The Google connect / sync panel — stacked controls with their helptext.

@@ -34,7 +34,7 @@ export class TubeGoogleConnectService extends BaseService {
   static readonly GoogleDisconnectPath = '/bff/tube/google-connect/disconnect';
 
   /**
-   * Disconnect: best-effort revoke the token at Google, then soft-revoke the connection (audit-retained). Use-gated + owner-scoped.
+   * Disconnect: best-effort revoke the token at Google, soft-revoke the connection (audit-retained), then remove the imported videos. Use-gated + owner-scoped.
    *
    *
    *
@@ -49,7 +49,7 @@ export class TubeGoogleConnectService extends BaseService {
   }
 
   /**
-   * Disconnect: best-effort revoke the token at Google, then soft-revoke the connection (audit-retained). Use-gated + owner-scoped.
+   * Disconnect: best-effort revoke the token at Google, soft-revoke the connection (audit-retained), then remove the imported videos. Use-gated + owner-scoped.
    *
    *
    *
@@ -100,7 +100,7 @@ export class TubeGoogleConnectService extends BaseService {
   static readonly GoogleConnectCallbackPath = '/bff/tube/google-connect/callback';
 
   /**
-   * Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token, then send the browser back to My Tube with the outcome. Use-gated + owner-scoped.
+   * Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token, import the liked videos and own uploads, then send the browser back to My Tube with the outcome. Use-gated + owner-scoped.
    *
    *
    *
@@ -115,7 +115,7 @@ export class TubeGoogleConnectService extends BaseService {
   }
 
   /**
-   * Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token, then send the browser back to My Tube with the outcome. Use-gated + owner-scoped.
+   * Google's OAuth redirect target: verify the signed state, exchange the code, AES-256-GCM-encrypt + store the refresh token, import the liked videos and own uploads, then send the browser back to My Tube with the outcome. Use-gated + owner-scoped.
    *
    *
    *

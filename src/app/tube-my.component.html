@@ -1,8 +1,8 @@
 <div class="tube-my">
   <h2 id="tube-my-title">My Tube</h2>
   <p class="tube-muted" id="tube-my-help">
-    Watch the videos you liked on YouTube and the newest ones from your channels, and
-    keep copies here to watch later.
+    Watch the videos you liked on YouTube, your own uploads and the newest ones from your
+    channels, and keep copies here to watch later.
   </p>
 
   @if (loading()) {
@@ -59,7 +59,7 @@
       } @else if (!googleConnected()) {
         <p class="tube-field__help" id="tube-google-help">
           Signing in with Google shares only your name and email. This lets My Tube also see
-          your YouTube subscriptions and liked videos. It cannot change anything on YouTube.
+          your YouTube subscriptions, liked videos and your own uploads. It cannot change anything on YouTube.
           Google asks you once, then brings you back here.
         </p>
         <button
@@ -138,52 +138,87 @@
     </section>
 
     @if (googleConnected()) {
+      <!-- Imported from YouTube (hugmesh-generator#1669 item 2): stored by the BFF when
+           Google is connected and on Re-sync, removed on disconnect. Nothing runs in the
+           background, so Re-sync is how a member brings the lists up to date. -->
+      <div class="tube-my__imports" data-testid="tube-imports">
+        <button
+          type="button"
+          class="tube-btn tube-btn--secondary"
+          (click)="resyncImports()"
+          [disabled]="resyncing() || !canSync()"
+          aria-describedby="tube-imports-help"
+          data-testid="tube-imports-resync"
+        >
+          {{ resyncing() ? 'Reading YouTube…' : 'Re-sync' }}
+        </button>
+        <p class="tube-field__help" id="tube-imports-help">
+          Your liked videos and your own uploads come in when you allow YouTube access.
+          Re-sync brings in new ones and drops the ones you no longer like or have deleted.
+        </p>
+        @if (resyncNotice()) {
+          <p class="tube-muted" role="status" data-testid="tube-imports-notice">{{ resyncNotice() }}</p>
+        }
+      </div>
+
       <section class="tube-my__section" role="region" aria-labelledby="tube-liked-title" data-testid="tube-liked">
         <h3 id="tube-liked-title">Liked videos</h3>
         @if (likedState() === 'ready' && liked().length === 0) {
-          <p class="tube-muted" data-testid="tube-liked-empty">You have not liked any videos on YouTube yet.</p>
+          <p class="tube-muted" data-testid="tube-liked-empty">No liked videos yet. Like some on YouTube, then press Re-sync.</p>
         }
         <ul class="tube-videos">
           @for (v of liked(); track v.videoId) {
-            <li
-              class="tube-card tube-video"
-              [class.tube-video--playing]="playing() === 'liked:' + v.videoId"
-              [attr.data-testid]="'tube-liked-' + v.videoId"
-            >
-              @if (playing() === 'liked:' + v.videoId) {
-                <hug-youtube-player [videoId]="v.videoId" [title]="v.title ?? ''" (closed)="playing.set('')" />
-              } @else {
-                <button
-                  type="button"
-                  class="tube-video__open"
-                  (click)="playing.set('liked:' + v.videoId)"
-                  [attr.aria-label]="'Play ' + (v.title || 'video')"
-                >
-                  @if (v.thumbnailUrl) {
-                    <img [attr.src]="v.thumbnailUrl" alt="" loading="lazy" />
-                  }
-                  <span class="tube-video__play" aria-hidden="true">▶</span>
-                </button>
-              }
-              <span class="tube-video__title">{{ v.title || v.videoId }}</span>
-              <span class="tube-muted">{{ v.channelTitle }}</span>
-              <ng-container
-                [ngTemplateOutlet]="download"
-                [ngTemplateOutletContext]="{ v: { videoId: v.videoId, channelId: v.channelId, title: v.title } }"
-              />
-            </li>
+            <ng-container [ngTemplateOutlet]="importedCard" [ngTemplateOutletContext]="{ v: v, key: 'liked' }" />
           }
         </ul>
         @if (likedState() === 'loading') {
-          <p class="tube-muted" role="status">Loading your liked videos…</p>
-        } @else if (likedState() === 'ready' && likedMore()) {
-          <button type="button" class="tube-btn tube-btn--secondary" (click)="loadLiked(true)" data-testid="tube-liked-more">
-            Show more
-          </button>
+          <p class="tube-muted" role="status">Loading your YouTube videos…</p>
         } @else if (likedState() === 'failed') {
-          <button type="button" class="tube-btn tube-btn--secondary" (click)="loadLiked(liked().length > 0)">Try again</button>
+          <button type="button" class="tube-btn tube-btn--secondary" (click)="loadLiked()">Try again</button>
         }
       </section>
+
+      <section class="tube-my__section" role="region" aria-labelledby="tube-uploads-title" data-testid="tube-uploads">
+        <h3 id="tube-uploads-title">Your uploads</h3>
+        @if (likedState() === 'ready' && uploads().length === 0) {
+          <p class="tube-muted" data-testid="tube-uploads-empty">No uploads found on your YouTube channel.</p>
+        }
+        <ul class="tube-videos">
+          @for (v of uploads(); track v.videoId) {
+            <ng-container [ngTemplateOutlet]="importedCard" [ngTemplateOutletContext]="{ v: v, key: 'upload' }" />
+          }
+        </ul>
+      </section>
+
+      <ng-template #importedCard let-v="v" let-key="key">
+        <li
+          class="tube-card tube-video"
+          [class.tube-video--playing]="playing() === key + ':' + v.videoId"
+          [attr.data-testid]="'tube-' + key + '-' + v.videoId"
+        >
+          @if (playing() === key + ':' + v.videoId) {
+            <hug-youtube-player [videoId]="v.videoId" [title]="v.title ?? ''" (closed)="playing.set('')" />
+          } @else {
+            <button
+              type="button"
+              class="tube-video__open"
+              (click)="playing.set(key + ':' + v.videoId)"
+              [attr.aria-label]="'Play ' + (v.title || 'video')"
+            >
+              @if (v.thumbnailUrl) {
+                <img [attr.src]="v.thumbnailUrl" alt="" loading="lazy" />
+              }
+              <span class="tube-video__play" aria-hidden="true">▶</span>
+            </button>
+          }
+          <span class="tube-video__title">{{ v.title || v.videoId }}</span>
+          <span class="tube-muted">{{ v.channelTitle }}</span>
+          <ng-container
+            [ngTemplateOutlet]="download"
+            [ngTemplateOutletContext]="{ v: { videoId: v.videoId, channelId: v.channelId, title: v.title } }"
+          />
+        </li>
+      </ng-template>
     }
     @if (likedError()) {
       <p class="tube-error" role="alert" data-testid="tube-liked-error">{{ likedError() }}</p>

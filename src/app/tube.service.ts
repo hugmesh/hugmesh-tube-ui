@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApiConfiguration } from './api/api-configuration';
 import { TubeDownloadsService } from './api/services/tube-downloads.service';
 import { TubeSubscriptionsService } from './api/services/tube-subscriptions.service';
+import { TubeImportsService } from './api/services/tube-imports.service';
 import { TubeGoogleConnectService } from './api/services/tube-google-connect.service';
 import { TubeMediaSigningService } from './api/services/tube-media-signing.service';
 import { TubeStorageBudgetAdminService } from './api/services/tube-storage-budget-admin.service';
@@ -82,6 +83,29 @@ export interface LikedVideo {
 export interface LikedVideos {
   videos: LikedVideo[];
   nextPageToken?: string | null;
+}
+
+/** TubeGoogleDto.ImportedVideo: a liked video or own upload imported from the
+ *  caller's YouTube (hugmesh-generator#1669 item 2). A reference, never a copied file. */
+export interface ImportedVideo {
+  videoId: string;
+  title: string | null;
+  channelId: string | null;
+  channelTitle: string | null;
+  thumbnailUrl: string | null;
+  importedAt?: string | null;
+}
+
+/** TubeGoogleDto.ImportedVideoList: GET /bff/tube/imports, each list newest first. */
+export interface ImportedVideoList {
+  liked: ImportedVideo[];
+  uploads: ImportedVideo[];
+}
+
+/** TubeGoogleDto.ImportResult: POST /bff/tube/imports/sync, how many of each now. */
+export interface ImportResult {
+  liked?: number;
+  uploads?: number;
 }
 
 /** TubeGoogleDto.SubscriptionList — the subscriptions list-response wrapper. */
@@ -231,6 +255,8 @@ export class TubeApiError extends Error {
  *     getSubscriptions GET  /bff/tube/subscriptions    → SubscriptionList (my subs)
  *     likedVideos      GET  /bff/tube/subscriptions/liked → LikedVideos (read live)
  *     syncSubscriptions POST /bff/tube/subscriptions/sync → SyncResult (mirror from Google)
+ *     importedVideos   GET  /bff/tube/imports      → ImportedVideoList (stored, no Google call)
+ *     resyncImports    POST /bff/tube/imports/sync → ImportResult (Re-sync from YouTube)
  *     googleConnectStatus GET  /bff/tube/google-connect/status     → ConnectStatus
  *     googleAuthorizeUrl  GET  /bff/tube/google-connect/authorize  → AuthorizeUrl
  *     googleDisconnect    POST /bff/tube/google-connect/disconnect → ConnectStatus
@@ -268,6 +294,7 @@ export class TubeService {
   private readonly base = inject(TUBE_BASE_URL);
   private readonly downloads = inject(TubeDownloadsService);
   private readonly subscriptions = inject(TubeSubscriptionsService);
+  private readonly imports = inject(TubeImportsService);
   private readonly google = inject(TubeGoogleConnectService);
   private readonly media = inject(TubeMediaSigningService);
   private readonly budgets = inject(TubeStorageBudgetAdminService);
@@ -354,6 +381,21 @@ export class TubeService {
   /** GET /bff/tube/subscriptions/liked → TubeGoogleDto.LikedVideos, read live from YouTube. */
   likedVideos(pageToken?: string): Promise<LikedVideos> {
     return this.run<unknown, LikedVideos>(this.subscriptions.listLikedVideos({ pageToken }));
+  }
+
+  /** GET /bff/tube/imports → TubeGoogleDto.ImportedVideoList: the caller's OWN liked
+   *  videos and uploads as imported from YouTube (stored; no call to Google). They are
+   *  imported when Google is connected and on Re-sync, and removed on disconnect. */
+  importedVideos(): Promise<ImportedVideoList> {
+    return this.run<unknown, ImportedVideoList>(this.imports.listImportedVideos());
+  }
+
+  /** POST /bff/tube/imports/sync → TubeGoogleDto.ImportResult: Re-sync. Reads the
+   *  liked list and the channel's uploads from YouTube again; new ones are added and
+   *  ones no longer there removed. A failed token refresh marks reauth_required and
+   *  stops (an error), so the caller re-reads the connect status after a failure. */
+  resyncImports(): Promise<ImportResult> {
+    return this.run<unknown, ImportResult>(this.imports.resyncImportedVideos());
   }
 
   /** GET /bff/tube/subscriptions → TubeGoogleDto.SubscriptionList (the caller's OWN

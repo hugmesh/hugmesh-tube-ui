@@ -253,6 +253,13 @@ and shown on My Tube's **Google account** panel:
 - `POST /bff/tube/subscriptions/sync` → `TubeGoogleDto.SyncResult` (mirror my
   YouTube subscriptions; a failed Google token refresh marks `reauth_required`
   server-side and **stops** the sync)
+- `GET  /bff/tube/imports` → `TubeGoogleDto.ImportedVideoList` (my liked videos
+  and own uploads as the BFF imported them; no call to Google), shown as
+  **Liked videos** and **Your uploads**
+- `POST /bff/tube/imports/sync` → `TubeGoogleDto.ImportResult` (the **Re-sync**
+  button: read both from YouTube again, add new ones, drop ones no longer there).
+  The BFF also imports on connect and removes everything on disconnect; nothing
+  runs in the background (hugmesh-generator#1669 item 2)
 
 **The OAuth hop.** "Connect Google" fetches the consent URL from `/authorize` and
 **navigates the whole page** to it. Google then redirects the browser to the
