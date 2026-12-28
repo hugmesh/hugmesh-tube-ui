@@ -3,12 +3,8 @@
 
 export type { SyncSubscriptions$Params as SyncSubscriptions$Params } from './fn/tube-subscriptions/sync-subscriptions';
 export { syncSubscriptions as syncSubscriptions } from './fn/tube-subscriptions/sync-subscriptions';
-export type { ResyncImportedVideos$Params as ResyncImportedVideos$Params } from './fn/tube-imports/resync-imported-videos';
-export { resyncImportedVideos as resyncImportedVideos } from './fn/tube-imports/resync-imported-videos';
 export type { ListSubscriptions$Params as ListSubscriptions$Params } from './fn/tube-subscriptions/list-subscriptions';
 export { listSubscriptions as listSubscriptions } from './fn/tube-subscriptions/list-subscriptions';
-export type { ListImportedVideos$Params as ListImportedVideos$Params } from './fn/tube-imports/list-imported-videos';
-export { listImportedVideos as listImportedVideos } from './fn/tube-imports/list-imported-videos';
 export type { ListLikedVideos$Params as ListLikedVideos$Params } from './fn/tube-subscriptions/list-liked-videos';
 export { listLikedVideos as listLikedVideos } from './fn/tube-subscriptions/list-liked-videos';
 export type { LiftMediaHold$Params as LiftMediaHold$Params } from './fn/tube-media-hold-moderator/lift-media-hold';
@@ -19,6 +15,8 @@ export type { ReportDownloadJob$Params as ReportDownloadJob$Params } from './fn/
 export { reportDownloadJob as reportDownloadJob } from './fn/tube-download-worker-internal/report-download-job';
 export type { ClaimDownloadJobs$Params as ClaimDownloadJobs$Params } from './fn/tube-download-worker-internal/claim-download-jobs';
 export { claimDownloadJobs as claimDownloadJobs } from './fn/tube-download-worker-internal/claim-download-jobs';
+export type { ResyncImportedVideos$Params as ResyncImportedVideos$Params } from './fn/tube-imports/resync-imported-videos';
+export { resyncImportedVideos as resyncImportedVideos } from './fn/tube-imports/resync-imported-videos';
 export type { GoogleDisconnect$Params as GoogleDisconnect$Params } from './fn/tube-google-connect/google-disconnect';
 export { googleDisconnect as googleDisconnect } from './fn/tube-google-connect/google-disconnect';
 export type { GoogleConnectStatus$Params as GoogleConnectStatus$Params } from './fn/tube-google-connect/google-connect-status';
@@ -53,3 +51,5 @@ export type { VerifyMediaUrl$Params as VerifyMediaUrl$Params } from './fn/tube-m
 export { verifyMediaUrl as verifyMediaUrl } from './fn/tube-media-signing/verify-media-url';
 export type { SignMediaUrl$Params as SignMediaUrl$Params } from './fn/tube-media-signing/sign-media-url';
 export { signMediaUrl as signMediaUrl } from './fn/tube-media-signing/sign-media-url';
+export type { ListImportedVideos$Params as ListImportedVideos$Params } from './fn/tube-imports/list-imported-videos';
+export { listImportedVideos as listImportedVideos } from './fn/tube-imports/list-imported-videos';
